@@ -28,6 +28,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private readonly ServerSettingsStore _serverSettings;
         private readonly CombatBoxCallsignProvider _callsignProvider;
         private readonly object _callsignRefreshLock = new object();
+        // Registering a guid and taking one over from a dead connection happen one at a time.
+        private readonly object _registrationLock = new object();
         private bool? _lastBroadcastPilotRosterAvailability;
         private Timer _callsignRefreshTimer;
 
@@ -85,9 +87,14 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             if ((state != null) && (state.SRSGuid != null))
             {
 
-                //removed
-                SRClient client;
-                _clients.TryRemove(state.SRSGuid, out client);
+                // Removed only if this connection still owns the guid; a reconnect may have taken it over.
+                SRClient client = null;
+                if (_clients.TryGetValue(state.SRSGuid, out var registered) &&
+                    ReferenceEquals(registered.ClientSession, state) &&
+                    _clients.TryRemove(new KeyValuePair<string, SRClient>(state.SRSGuid, registered)))
+                {
+                    client = registered;
+                }
 
                 if (client != null)
                 {
@@ -124,6 +131,19 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                 // Only a server sets an account: drop what a client sent before the client is stored or relayed.
                 ClientAccount.RemoveClaims(message);
+
+                // A connection speaks only for the guid it registered; anything about another client is dropped.
+                if (state.SRSGuid != null &&
+                    !string.Equals(message.Client.ClientGuid, state.SRSGuid, StringComparison.Ordinal))
+                {
+                    if (!state.ReportedForeignGuid)
+                    {
+                        state.ReportedForeignGuid = true;
+                        Logger.Warn($"Ignoring {message.MsgType} for client {message.Client.ClientGuid} from the connection of {state.SRSGuid} ({state.RemoteAddress}); further ones are dropped without logging");
+                    }
+
+                    return;
+                }
 
                 if (!HandleConnectedClient(state, message))
                 {
@@ -164,8 +184,48 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
         private bool HandleConnectedClient(SRSClientSession state, NetworkMessage message)
         {
+            if (state.SRSGuid != null)
+            {
+                return true;
+            }
+
+            lock (_registrationLock)
+            {
+                return RegisterClient(state, message);
+            }
+        }
+
+        /// <summary>
+        /// Registers the guid of a connection's first message to that connection. A guid already connected is
+        /// taken over from a connection at the same address (the client reconnected before the server noticed the
+        /// old connection had gone) and refused from any other address.
+        /// </summary>
+        private bool RegisterClient(SRSClientSession state, NetworkMessage message)
+        {
             var srClient = message.Client;
-            if (!_clients.ContainsKey(srClient.ClientGuid))
+            if (string.IsNullOrEmpty(srClient.ClientGuid))
+            {
+                Logger.Warn($"Ignoring {message.MsgType} message without a client guid from {state.RemoteAddress}");
+                return false;
+            }
+
+            SRSClientSession takeover = null;
+            if (_clients.TryGetValue(srClient.ClientGuid, out var existing) &&
+                existing.ClientSession is SRSClientSession owner && !ReferenceEquals(owner, state))
+            {
+                if (!Equals(owner.RemoteAddress, state.RemoteAddress))
+                {
+                    Logger.Warn($"Disconnecting {state.RemoteAddress}: client {srClient.ClientGuid} is already connected from another address");
+                    _events.PublishConnectionRejected(state.RemoteAddress?.ToString(),
+                        "client id already connected from another address");
+                    state.Disconnect();
+                    return false;
+                }
+
+                // The same client again; its old connection is closed once this one is admitted.
+                takeover = owner;
+            }
+
             {
                 var clientIp = (IPEndPoint)state.Socket.RemoteEndPoint;
                 if (message.Version == null)
@@ -203,6 +263,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                     state.Disconnect();
 
                     return false;
+                }
+
+                if (takeover != null)
+                {
+                    // The old connection is dropped without announcing a disconnect, since the client stays
+                    // connected.
+                    Logger.Info($"Client {srClient.ClientGuid} reconnected from {state.RemoteAddress}; closing its previous connection");
+                    takeover.SRSGuid = null;
+                    takeover.Disconnect();
                 }
 
                 srClient.ClientSession = state;

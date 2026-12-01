@@ -21,6 +21,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
         public string SRSGuid { get; set; }
 
+        /// <summary>
+        /// The client's address, as bans see it (IPv4-mapped addresses as IPv4); set when it connects. Voice for
+        /// the client's guid is accepted only from this address.
+        /// </summary>
+        public IPAddress RemoteAddress { get; private set; }
+
+        /// <summary>Set once a message for another client's guid has been dropped and logged, so it is logged once.</summary>
+        internal bool ReportedForeignGuid { get; set; }
+
         public SRSClientSession(ServerSync server, BanStore banList) : base(server)
         {
             _banList = banList;
@@ -29,6 +38,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         protected override void OnConnected()
         {
             var clientIp = (IPEndPoint)Socket.RemoteEndPoint;
+            RemoteAddress = BanStore.Normalize(clientIp.Address);
 
             if (_banList.Contains(clientIp.Address))
             {

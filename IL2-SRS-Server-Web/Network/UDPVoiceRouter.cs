@@ -81,6 +81,17 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         }
 
 
+        /// <summary>
+        /// True when a UDP packet for <paramref name="client"/> comes from the address of the TCP connection that
+        /// registered its guid. Guids are sent to every client, so the guid alone proves nothing; this also keeps
+        /// banned addresses off voice, since they can't hold a connection.
+        /// </summary>
+        internal static bool IsFromClientAddress(SRClient client, IPEndPoint from)
+        {
+            return client.ClientSession is SRSClientSession session && session.RemoteAddress != null && from != null &&
+                   session.RemoteAddress.Equals(BanStore.Normalize(from.Address));
+        }
+
         private void UpdateGlobalLobbyFrequencies(string freqString)
         {
 
@@ -153,9 +164,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                             var guid = Encoding.ASCII.GetString(
                                 rawBytes, 0, 22);
 
-                            if (_clientsList.ContainsKey(guid))
+                            if (_clientsList.TryGetValue(guid, out var client) && IsFromClientAddress(client, groupEP))
                             {
-                                var client = _clientsList[guid];
                                 client.VoipPort = groupEP;
 
                                 //send back ping UDP
@@ -222,9 +232,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                         var guid = Encoding.ASCII.GetString(
                             udpPacket.RawBytes, udpPacket.RawBytes.Length - 22, 22);
 
-                        if (_clientsList.ContainsKey(guid))
+                        if (_clientsList.TryGetValue(guid, out var client) &&
+                            IsFromClientAddress(client, udpPacket.ReceivedFrom))
                         {
-                            var client = _clientsList[guid];
                             client.VoipPort = udpPacket.ReceivedFrom;
 
                             var spectatorAudioDisabled =

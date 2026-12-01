@@ -17,6 +17,7 @@
 - Client: clicking **Rename** on a controls profile without changing the name no longer removes the profile and closes SRS, and changing only the capitals no longer deletes its key bindings.
 - Client: creating, copying or renaming a controls profile to a name that is already in use is now refused. Before, the old profile was overwritten, and a profile named "global" replaced SRS's main settings.
 - Client: a controls profile that can't be read is now kept as a `.cfg.bak` file and SRS tells you about it. Before, it was replaced with an empty one without a word.
+- Web server: a client can only change itself. Before, any connection could rename another client or change its coalition or radios by naming its id, and anyone could send or receive voice as another client from anywhere. Now updates for another client's id are dropped, an id that is already connected is refused from another address, and voice and UDP pings for an id are only accepted from the address of the client that connected with it. A client that reconnects from the same address takes its id over and the old connection is closed. Banned addresses are kept off voice too.
 
 ## IL2-SRS 1.0.6.0-beta.1
 

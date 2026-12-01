@@ -1,0 +1,304 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Ciribob.IL2.SimpleRadio.Standalone.Common;
+using Ciribob.IL2.SimpleRadio.Standalone.Common.Network;
+using Ciribob.IL2.SimpleRadio.Standalone.Server.Hosting;
+using Ciribob.IL2.SimpleRadio.Standalone.Server.Network;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
+{
+    /// <summary>
+    /// A guid belongs to the connection that registered it: other connections can't change that client, take its
+    /// guid from another address, or send or receive voice with it from another address.
+    /// </summary>
+    [Collection(ServerCollection.Name)]
+    public class ClientIdentityTests : IAsyncLifetime
+    {
+        private const string PilotGuid = "IdentityTestPilot00001";
+        private const string OtherGuid = "IdentityTestOther00001";
+
+        // Another loopback address, so a client can come "from elsewhere" on one machine.
+        private static readonly IPAddress Elsewhere = IPAddress.Parse("127.0.0.2");
+
+        private readonly TempDirectory _data = new TempDirectory();
+        private WebApplication _app;
+        private int _srsPort;
+
+        private ServerState State => _app.Services.GetRequiredService<ServerState>();
+
+        public async ValueTask InitializeAsync()
+        {
+            _srsPort = ServerEndToEndTests.FindFreePort();
+            ServerPaths.UseDataDirectory(_data.Path);
+            _app = Program.BuildApp(StartupArguments.Parse(new[]
+            {
+                "--urls=http://127.0.0.1:0",
+                "--SRS_ADMIN_PASSWORD=correct-horse",
+                "--SRS_SERVER_PORT=" + _srsPort
+            }));
+            await _app.StartAsync(TestContext.Current.CancellationToken);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_app != null)
+            {
+                await _app.StopAsync();
+                await _app.DisposeAsync();
+            }
+
+            _data.Dispose();
+        }
+
+        [Fact]
+        public async Task AConnectionCannotChangeAnotherClient()
+        {
+            using var pilot = await Connect(PilotGuid, "Pilot", 1);
+            using var other = await Connect(OtherGuid, "Other", 2);
+
+            await other.Send(Update(0, PilotGuid, "Hijacked", 2));
+            await other.Send(Update(3, PilotGuid, "Hijacked", 2));
+            // The other connection's own update still works, and arrives after the dropped ones.
+            await other.Send(Update(0, OtherGuid, "Other renamed", 2));
+
+            await WaitFor(() => Client(OtherGuid)?.Name == "Other renamed");
+            var client = Client(PilotGuid);
+            Assert.Equal("Pilot", client.Name);
+            Assert.Equal(1, client.Coalition);
+            Assert.Equal(2, State.GetClients().Count);
+        }
+
+        [Fact]
+        public async Task AConnectedGuidIsRefusedFromAnotherAddress()
+        {
+            using var pilot = await Connect(PilotGuid, "Pilot", 1);
+
+            using var impostor = await Open(Elsewhere);
+            await impostor.Send(Sync(PilotGuid, "Impostor", 2));
+
+            Assert.True(await impostor.IsClosed());
+            Assert.Equal("Pilot", Client(PilotGuid).Name);
+            Assert.False(await pilot.IsClosed(TimeSpan.FromMilliseconds(300)));
+        }
+
+        [Fact]
+        public async Task AReconnectFromTheSameAddressTakesOverTheGuid()
+        {
+            using var watcher = await Connect(OtherGuid, "Watcher", 1);
+            using var first = await Connect(PilotGuid, "Pilot", 1);
+
+            using var second = await Connect(PilotGuid, "Pilot", 1);
+
+            Assert.True(await first.IsClosed());
+            var client = Client(PilotGuid);
+            Assert.Same(client.ClientSession, State.GetClients().Single(c => c.ClientGuid == PilotGuid).ClientSession);
+            await second.Send(Update(0, PilotGuid, "Pilot again", 1));
+            await WaitFor(() => Client(PilotGuid)?.Name == "Pilot again");
+
+            // The old connection closing doesn't remove the client, nor tell others it left.
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.NotNull(Client(PilotGuid));
+            Assert.DoesNotContain(await watcher.ReadAvailable(), m => m.GetProperty("MsgType").GetInt32() == 5);
+        }
+
+        [Fact]
+        public async Task UdpForAGuidIsOnlyAcceptedFromItsConnectionsAddress()
+        {
+            using var pilot = await Connect(PilotGuid, "Pilot", 1);
+            var server = new IPEndPoint(IPAddress.Loopback, _srsPort);
+            var token = TestContext.Current.CancellationToken;
+
+            using (var elsewhere = new UdpClient(new IPEndPoint(Elsewhere, 0)))
+            {
+                await elsewhere.SendAsync(Encoding.ASCII.GetBytes(PilotGuid), server, token);
+                Assert.Null(await Receive(elsewhere, TimeSpan.FromMilliseconds(500)));
+                Assert.Null(Client(PilotGuid).VoipPort);
+
+                // Voice also tells the server where to send the client's voice; from elsewhere it is ignored.
+                await elsewhere.SendAsync(VoicePacket(PilotGuid), server, token);
+                await Task.Delay(300, token);
+                Assert.Null(Client(PilotGuid).VoipPort);
+            }
+
+            using (var own = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
+            {
+                await own.SendAsync(VoicePacket(PilotGuid), server, token);
+                await WaitFor(() => Client(PilotGuid).VoipPort != null);
+
+                await own.SendAsync(Encoding.ASCII.GetBytes(PilotGuid), server, token);
+                Assert.Equal(PilotGuid, Encoding.ASCII.GetString(await Receive(own, TimeSpan.FromSeconds(5))));
+            }
+        }
+
+        private SRClient Client(string guid) => State.GetClients().SingleOrDefault(c => c.ClientGuid == guid);
+
+        private static string Sync(string guid, string name, int coalition) =>
+            "{\"ServerType\":\"IL2-SRS\",\"Version\":\"1.0.5.1\",\"MsgType\":2,\"Client\":{\"ClientGuid\":\"" + guid +
+            "\",\"Name\":\"" + name + "\",\"Coalition\":" + coalition + "}}";
+
+        /// <summary>An UPDATE (0) or RADIO_UPDATE (3) about <paramref name="guid"/>.</summary>
+        private static string Update(int type, string guid, string name, int coalition) =>
+            "{\"ServerType\":\"IL2-SRS\",\"Version\":\"1.0.5.1\",\"MsgType\":" + type + ",\"Client\":{\"ClientGuid\":\"" +
+            guid + "\",\"Name\":\"" + name + "\",\"Coalition\":" + coalition + "}}";
+
+        private static byte[] VoicePacket(string guid)
+        {
+            var guidBytes = Encoding.ASCII.GetBytes(guid);
+            return new UDPVoicePacket
+            {
+                AudioPart1Bytes = new byte[] { 1, 2, 3, 4 },
+                AudioPart1Length = 4,
+                Frequencies = new[] { 251e6 },
+                Modulations = new[] { (byte)RadioInformation.Modulation.AM },
+                UnitId = 1,
+                GuidBytes = guidBytes,
+                OriginalClientGuidBytes = guidBytes,
+                PacketNumber = 1
+            }.EncodePacket();
+        }
+
+        private static async Task<byte[]> Receive(UdpClient udp, TimeSpan wait)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(wait);
+            try
+            {
+                return (await udp.ReceiveAsync(timeout.Token)).Buffer;
+            }
+            catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+        }
+
+        private static async Task WaitFor(Func<bool> condition)
+        {
+            for (var i = 0; i < 100 && !condition(); i++)
+            {
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            Assert.True(condition());
+        }
+
+        private async Task<SrsConnection> Open(IPAddress from)
+        {
+            var tcp = new TcpClient(new IPEndPoint(from, 0));
+            await tcp.ConnectAsync(IPAddress.Loopback, _srsPort, TestContext.Current.CancellationToken);
+            return new SrsConnection(tcp);
+        }
+
+        /// <summary>Connects from 127.0.0.1 and waits for the server's SYNC reply.</summary>
+        private async Task<SrsConnection> Connect(string guid, string name, int coalition)
+        {
+            var connection = await Open(IPAddress.Loopback);
+            await connection.Send(Sync(guid, name, coalition));
+            JsonElement message;
+            do
+            {
+                message = await connection.Read(TimeSpan.FromSeconds(5));
+            } while (message.GetProperty("MsgType").GetInt32() != 2);
+
+            await WaitFor(() => State.GetClients().Any(c => c.ClientGuid == guid && ReferenceEquals(
+                c.ClientSession, State.GetClients().Single(x => x.ClientGuid == guid).ClientSession)));
+            return connection;
+        }
+
+        private sealed class SrsConnection : IDisposable
+        {
+            private readonly TcpClient _tcp;
+            private readonly StreamReader _reader;
+            private Task<string> _pending;
+
+            public SrsConnection(TcpClient tcp)
+            {
+                _tcp = tcp;
+                _reader = new StreamReader(tcp.GetStream(), Encoding.UTF8);
+            }
+
+            public async Task Send(string json)
+            {
+                var bytes = Encoding.UTF8.GetBytes(json + "\n");
+                await _tcp.GetStream().WriteAsync(bytes, TestContext.Current.CancellationToken);
+            }
+
+            private async Task<(bool Done, string Line)> ReadLine(TimeSpan wait)
+            {
+                _pending ??= _reader.ReadLineAsync();
+                var finished = await Task.WhenAny(_pending, Task.Delay(wait, TestContext.Current.CancellationToken));
+                if (finished != _pending)
+                {
+                    return (false, null);
+                }
+
+                string line;
+                try
+                {
+                    line = await _pending;
+                }
+                catch (IOException)
+                {
+                    line = null;
+                }
+
+                _pending = null;
+                return (true, line);
+            }
+
+            public async Task<JsonElement> Read(TimeSpan wait)
+            {
+                var (done, line) = await ReadLine(wait);
+                Assert.True(done, "No message arrived.");
+                Assert.NotNull(line);
+                return JsonDocument.Parse(line).RootElement.Clone();
+            }
+
+            /// <summary>The messages that arrive within a short time.</summary>
+            public async Task<JsonElement[]> ReadAvailable()
+            {
+                var messages = new System.Collections.Generic.List<JsonElement>();
+                while (true)
+                {
+                    var (done, line) = await ReadLine(TimeSpan.FromMilliseconds(200));
+                    if (!done || line == null)
+                    {
+                        return messages.ToArray();
+                    }
+
+                    messages.Add(JsonDocument.Parse(line).RootElement.Clone());
+                }
+            }
+
+            /// <summary>True when the server closes the connection within the wait (default 5 s).</summary>
+            public async Task<bool> IsClosed(TimeSpan? wait = null)
+            {
+                var until = DateTime.UtcNow + (wait ?? TimeSpan.FromSeconds(5));
+                while (DateTime.UtcNow < until)
+                {
+                    var (done, line) = await ReadLine(until - DateTime.UtcNow);
+                    if (done && line == null)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public void Dispose()
+            {
+                _tcp.Dispose();
+            }
+        }
+    }
+}
