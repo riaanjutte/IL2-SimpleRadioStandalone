@@ -47,6 +47,28 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 
         public string AssignedAirfield { get; set; }
 
+        private ClientAccount _account;
+
+        /// <summary>
+        /// The roles the server shows for this client (see <see cref="ClientAccount"/>). Set by servers only: a
+        /// server overwrites whatever a client sends here. Left out of the JSON when null.
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public ClientAccount Account
+        {
+            get { return _account; }
+            set
+            {
+                if (ReferenceEquals(_account, value))
+                {
+                    return;
+                }
+
+                _account = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Account"));
+            }
+        }
+
         public int Coalition
         {
             get { return _coalition; }

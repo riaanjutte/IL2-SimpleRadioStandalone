@@ -122,6 +122,7 @@
     <Compile Include="Helpers\VolumeConversionHelper.cs" />
     <Compile Include="Network\Analytics.cs" />
     <Compile Include="Network\CombatBoxCallsignRoster.cs" />
+    <Compile Include="Network\ClientAccount.cs" />
     <Compile Include="Network\ClientListExport.cs" />
     <Compile Include="Network\NetworkMessage.cs" />
     <Compile Include="Network\RadioCollisionDetector.cs" />
