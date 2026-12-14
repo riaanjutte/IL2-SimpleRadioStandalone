@@ -103,6 +103,7 @@
     <Compile Include="Network\SrsClientConnectionLifecycleTests.cs" />
     <Compile Include="Network\UpdaterArgumentsTests.cs" />
     <Compile Include="Network\UpdateReleaseSelectorTests.cs" />
+    <Compile Include="Network\ReleaseSourceTests.cs" />
     <Compile Include="Network\UDPVoicePacketTests.cs" />
     <Compile Include="Singletons\ConnectedClientsSingletonTests.cs" />
     <Compile Include="Singletons\ClientStateSingletonTests.cs" />

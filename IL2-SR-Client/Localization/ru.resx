@@ -1053,4 +1053,28 @@
   <data name="Unmute player" xml:space="preserve">
     <value>Включить звук игрока</value>
   </data>
+  <data name="Update source" xml:space="preserve">
+    <value>Источник обновлений</value>
+  </data>
+  <data name="Update from GitHub" xml:space="preserve">
+    <value>Обновления с GitHub</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Использовать</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="The GitHub repository updates come from, as owner/name." xml:space="preserve">
+    <value>Репозиторий GitHub, из которого приходят обновления, в виде owner/name.</value>
+  </data>
+  <data name="Write the repository as owner/name, as on GitHub." xml:space="preserve">
+    <value>Укажите репозиторий в виде owner/name, как на GitHub.</value>
+  </data>
+  <data name="Updates come from {0}." xml:space="preserve">
+    <value>Обновления приходят из {0}.</value>
+  </data>
+  <data name="This is not this build's default ({0}). Only use a repository you trust." xml:space="preserve">
+    <value>Это не значение по умолчанию для этой сборки ({0}). Используйте только репозиторий, которому доверяете.</value>
+  </data>
 </root>

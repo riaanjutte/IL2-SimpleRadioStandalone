@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Client: Settings › **Update source** names the GitHub repository the update check and the AutoUpdater use, as `owner/name`. **Default** goes back to the build's own. The client passes it to the AutoUpdater, which shows where it downloads from, and the settings say so when the source isn't the build's default. A build sets its default without code changes (`msbuild /p:SrsUpdateRepository=owner/name`), so a fork's release updates from the fork; upstream's builds keep upstream's repository.
+- Client and AutoUpdater: a build can carry a suffix (`/p:SrsBuildSuffix=name.1`), such as a fork's build number. `1.0.6.0-name.2` is a newer stable build of 1.0.6.0, not a beta; `1.0.7.0-beta.1-name.1` is still a beta. Release tags may have a prefix before the version (`client-v1.0.6.0`).
+
 ## IL2-SRS 1.0.6.0-beta.1
 
 ### Added

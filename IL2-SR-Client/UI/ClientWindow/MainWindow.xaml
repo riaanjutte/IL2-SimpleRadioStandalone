@@ -1109,6 +1109,61 @@
                         </Grid>
 
                     </GroupBox>
+                    <GroupBox x:Name="UpdateSourceGroup" Header="Update source">
+                        <Grid HorizontalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="UpdateSourceLabelColumn" Width="Auto" MaxWidth="390" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition />
+                            </Grid.RowDefinitions>
+
+                            <Label Grid.Row="0"
+                                   Grid.Column="0"
+                                   HorizontalContentAlignment="Center"
+                                   VerticalContentAlignment="Center"
+                                   Content="Update from GitHub" />
+
+                            <Grid Grid.Row="0"
+                                  Grid.Column="1"
+                                  Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="UpdateRepositoryBox"
+                                         Grid.Column="0"
+                                         MinWidth="200"
+                                         MaxLines="1"
+                                         ToolTip="The GitHub repository updates come from, as owner/name." />
+                                <Button x:Name="UpdateRepositoryUseButton"
+                                        Grid.Column="1"
+                                        Margin="6,0,0,0"
+                                        Padding="10,0"
+                                        Click="UpdateRepositoryUseButton_Click"
+                                        Content="Use" />
+                                <Button x:Name="UpdateRepositoryDefaultButton"
+                                        Grid.Column="2"
+                                        Margin="6,0,0,0"
+                                        Padding="10,0"
+                                        Click="UpdateRepositoryDefaultButton_Click"
+                                        Content="Default" />
+                            </Grid>
+
+                            <TextBlock x:Name="UpdateSourceStatusText"
+                                       Grid.Row="1"
+                                       Grid.ColumnSpan="2"
+                                       MaxWidth="560"
+                                       Margin="0,4,0,6"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MilTextSecondaryBrush}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                    </GroupBox>
                     <GroupBox x:Name="RciControllerGroup" Header="RCI Controller">
                         <Grid HorizontalAlignment="Center">
                             <Grid.ColumnDefinitions>

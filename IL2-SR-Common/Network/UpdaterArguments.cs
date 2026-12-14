@@ -8,11 +8,20 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
     {
         public const string BetaFlag = "-beta";
         public const string TagFlag = "-tag";
+        public const string RepositoryFlag = "-repository";
 
         public bool Beta { get; set; }
         public string ReleaseTag { get; set; }
 
+        /// <summary>The <c>owner/name</c> to update from, or null for the build's default. Never an invalid value.</summary>
+        public string Repository { get; set; }
+
         public static string Build(bool beta, string releaseTag)
+        {
+            return Build(beta, releaseTag, null);
+        }
+
+        public static string Build(bool beta, string releaseTag, string repository)
         {
             var arguments = new List<string>();
 
@@ -25,6 +34,13 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
             {
                 arguments.Add(TagFlag);
                 arguments.Add(QuoteArgument(releaseTag.Trim()));
+            }
+
+            var normalizedRepository = ReleaseSource.NormalizeRepository(repository);
+            if (normalizedRepository != null)
+            {
+                arguments.Add(RepositoryFlag);
+                arguments.Add(QuoteArgument(normalizedRepository));
             }
 
             return string.Join(" ", arguments);
@@ -63,6 +79,28 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                     continue;
                 }
 
+                if (IsRepositoryFlag(arg))
+                {
+                    if (i + 1 < arguments.Length)
+                    {
+                        var value = arguments[i + 1].Trim();
+                        if (!string.IsNullOrWhiteSpace(value) && !IsOption(value))
+                        {
+                            parsed.Repository = ReleaseSource.NormalizeRepository(value);
+                            i++;
+                        }
+                    }
+
+                    continue;
+                }
+
+                var repositoryValue = GetRepositoryValue(arg);
+                if (repositoryValue != null)
+                {
+                    parsed.Repository = ReleaseSource.NormalizeRepository(repositoryValue);
+                    continue;
+                }
+
                 var tagValue = GetTagValue(arg);
                 if (!string.IsNullOrWhiteSpace(tagValue))
                 {
@@ -78,6 +116,20 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
             return arg.Equals(TagFlag, StringComparison.OrdinalIgnoreCase) ||
                    arg.Equals("--tag", StringComparison.OrdinalIgnoreCase) ||
                    arg.Equals("/tag", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsRepositoryFlag(string arg)
+        {
+            return arg.Equals(RepositoryFlag, StringComparison.OrdinalIgnoreCase) ||
+                   arg.Equals("--repository", StringComparison.OrdinalIgnoreCase) ||
+                   arg.Equals("/repository", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetRepositoryValue(string arg)
+        {
+            return GetValue(arg, RepositoryFlag + "=") ??
+                   GetValue(arg, "--repository=") ??
+                   GetValue(arg, "/repository=");
         }
 
         private static string GetTagValue(string arg)

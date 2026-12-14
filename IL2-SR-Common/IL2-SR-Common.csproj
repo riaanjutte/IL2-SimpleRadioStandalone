@@ -142,6 +142,7 @@
     <Compile Include="Timers\Timer.cs" />
     <Compile Include="Network\UDPVoicePacket.cs" />
     <Compile Include="Network\ReleaseMetadata.cs" />
+    <Compile Include="Network\ReleaseSource.cs" />
     <Compile Include="Network\UpdaterArguments.cs" />
     <Compile Include="Network\UpdateReleaseSelector.cs" />
     <Compile Include="Network\UpdaterChecker.cs" />
@@ -165,6 +166,7 @@
   </Target>
   <Import Project="..\packages\Fody.2.1.2\build\netstandard1.0\Fody.targets" Condition="'$(MSBuildRuntimeType)' != 'Core' And Exists('..\packages\Fody.2.1.2\build\netstandard1.0\Fody.targets')" />
   <Import Project="..\packages\SourceLink.Create.GitHub.2.8.0\build\SourceLink.Create.GitHub.targets" Condition="Exists('..\packages\SourceLink.Create.GitHub.2.8.0\build\SourceLink.Create.GitHub.targets')" />
+  <Import Project="ReleaseSource.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

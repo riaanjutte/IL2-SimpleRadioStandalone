@@ -1053,4 +1053,28 @@ Adjunte este ZIP al issue de GitHub que se abrio en el navegador.</value>
   <data name="Unmute player" xml:space="preserve">
     <value>Quitar silencio al jugador</value>
   </data>
+  <data name="Update source" xml:space="preserve">
+    <value>Origen de las actualizaciones</value>
+  </data>
+  <data name="Update from GitHub" xml:space="preserve">
+    <value>Actualizar desde GitHub</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Usar</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="The GitHub repository updates come from, as owner/name." xml:space="preserve">
+    <value>El repositorio de GitHub del que llegan las actualizaciones, como owner/name.</value>
+  </data>
+  <data name="Write the repository as owner/name, as on GitHub." xml:space="preserve">
+    <value>Escribe el repositorio como owner/name, como en GitHub.</value>
+  </data>
+  <data name="Updates come from {0}." xml:space="preserve">
+    <value>Las actualizaciones llegan de {0}.</value>
+  </data>
+  <data name="This is not this build's default ({0}). Only use a repository you trust." xml:space="preserve">
+    <value>No es el predeterminado de esta compilación ({0}). Usa solo un repositorio de confianza.</value>
+  </data>
 </root>

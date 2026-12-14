@@ -242,6 +242,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             ReloadProfile();
             PromptForCommunityRecommendedSettingsOnce();
             InitRciController();
+            InitUpdateSource();
 
             InitInput();
 
@@ -273,7 +274,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
                 SpeakerBoostLabel.Content = VolumeConversionHelper.ConvertLinearDiffToDB(_audioManager.SpeakerBoost);
             }
 
-            UpdaterChecker.CheckForUpdate(_globalSettings.GetClientSettingBool(GlobalSettingsKeys.CheckForBetaUpdates));
+            UpdaterChecker.CheckForUpdate(
+                _globalSettings.GetClientSettingBool(GlobalSettingsKeys.CheckForBetaUpdates),
+                _globalSettings.GetClientSetting(GlobalSettingsKeys.UpdateRepository).RawValue);
 
             InitFlowDocument();
 
@@ -2350,6 +2353,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             GlobalSettingsLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             AudioOptionsLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             RciControllerLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
+            UpdateSourceLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             ControlsLayout.LayoutTransform = new ScaleTransform(ClassicControlsScale, ClassicControlsScale);
         }
 
