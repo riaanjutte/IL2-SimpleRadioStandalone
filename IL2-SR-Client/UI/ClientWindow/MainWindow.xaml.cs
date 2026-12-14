@@ -23,6 +23,8 @@ using System.Windows.Automation;
 using System.Windows.Threading;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio.Managers;
+using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio.Models;
+using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Localization;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network.IL2;
@@ -287,6 +289,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             StartLocalStatusServer();
 
             MessageHub.Instance.Subscribe<SRSAddressMessage>(AutoConnect);
+            MessageHub.Instance.Subscribe<RadioEffectSettingsChangedMessage>(OnRadioEffectSettingsChanged);
 
         }
 
@@ -817,6 +820,18 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             IntercomVolumeAxis.InputName = LocalizationManager.Get("Intercom Volume (Axis)");
             IntercomVolumeAxis.ControlInputBinding = InputBinding.IntercomVolumeAxis;
             IntercomVolumeAxis.InputDeviceManager = InputManager;
+
+            ToggleRadioEffect.InputName = LocalizationManager.Get("Radio Voice Effect On / Off");
+            ToggleRadioEffect.ControlInputBinding = InputBinding.ToggleRadioEffect;
+            ToggleRadioEffect.InputDeviceManager = InputManager;
+
+            RadioEffectStrengthUp.InputName = LocalizationManager.Get("Radio Voice Effect Stronger");
+            RadioEffectStrengthUp.ControlInputBinding = InputBinding.RadioEffectStrengthUp;
+            RadioEffectStrengthUp.InputDeviceManager = InputManager;
+
+            RadioEffectStrengthDown.InputName = LocalizationManager.Get("Radio Voice Effect Weaker");
+            RadioEffectStrengthDown.ControlInputBinding = InputBinding.RadioEffectStrengthDown;
+            RadioEffectStrengthDown.InputDeviceManager = InputManager;
         }
 
         private void RefreshInputBindingLabels()
@@ -867,6 +882,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             Radio1VolumeAxis.InputName = LocalizationManager.Get("Radio 1 Volume (Axis)");
             Radio2VolumeAxis.InputName = LocalizationManager.Get("Radio 2 Volume (Axis)");
             IntercomVolumeAxis.InputName = LocalizationManager.Get("Intercom Volume (Axis)");
+            ToggleRadioEffect.InputName = LocalizationManager.Get("Radio Voice Effect On / Off");
+            RadioEffectStrengthUp.InputName = LocalizationManager.Get("Radio Voice Effect Stronger");
+            RadioEffectStrengthDown.InputName = LocalizationManager.Get("Radio Voice Effect Weaker");
 
             ReloadInputBindings();
         }
@@ -925,6 +943,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             Radio1VolumeAxis.LoadInputSettings();
             Radio2VolumeAxis.LoadInputSettings();
             IntercomVolumeAxis.LoadInputSettings();
+            ToggleRadioEffect.LoadInputSettings();
+            RadioEffectStrengthUp.LoadInputSettings();
+            RadioEffectStrengthDown.LoadInputSettings();
         }
 
         private void ReloadRadioAudioChannelSettings()
@@ -1348,8 +1369,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             RadioRxStartToggle.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioRxEffects_Start);
             RadioRxEndToggle.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioRxEffects_End);
 
-            RadioSoundEffects.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
             RadioSoundEffectsClipping.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping);
+            ReloadRadioEffectSettings();
 
             EnableTextToSpeech.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.EnableTextToSpeech);
             WrapNextRadio.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.WrapNextRadio);
@@ -3446,6 +3467,35 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
         private void EnableTextToSpeech_OnClick(object sender, RoutedEventArgs e)
         {
             _globalSettings.ProfileSettingsStore.SetClientSetting(ProfileSettingsKeys.EnableTextToSpeech, (bool)EnableTextToSpeech.IsChecked);
+        }
+
+        /// <summary>The radio voice effect toggle and strength, also refreshed when a key binding changes them.</summary>
+        private void ReloadRadioEffectSettings()
+        {
+            RadioSoundEffects.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
+
+            //disable to set without triggering onchange
+            RadioEffectsStrength.IsEnabled = false;
+            RadioEffectsStrength.ValueChanged -= RadioEffectsStrength_ValueChanged;
+            RadioEffectsStrength.ValueChanged += RadioEffectsStrength_ValueChanged;
+            RadioEffectsStrength.Value = RadioEffectStrength.Parse(_globalSettings.ProfileSettingsStore.GetClientSetting(ProfileSettingsKeys.RadioEffectsStrength).RawValue);
+            RadioEffectsStrength.IsEnabled = true;
+        }
+
+        private void OnRadioEffectSettingsChanged(RadioEffectSettingsChangedMessage message)
+        {
+            // Key bindings are read off the UI thread
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                ReloadRadioEffectSettings();
+                RefreshOnOffToggleContent();
+            }));
+        }
+
+        private void RadioEffectsStrength_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (RadioEffectsStrength.IsEnabled)
+                _globalSettings.ProfileSettingsStore.SetClientSetting(ProfileSettingsKeys.RadioEffectsStrength, RadioEffectStrength.Format((float) e.NewValue));
         }
 
         private void EnableRadioWrap_OnClick(object sender, RoutedEventArgs e)

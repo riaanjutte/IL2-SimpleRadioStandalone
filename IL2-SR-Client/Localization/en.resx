@@ -1053,4 +1053,16 @@ Attach this ZIP to the GitHub issue that opened in your browser.</value>
   <data name="Unmute player" xml:space="preserve">
     <value>Unmute player</value>
   </data>
+  <data name="Radio Voice Effect Strength" xml:space="preserve">
+    <value>Radio Voice Effect Strength</value>
+  </data>
+  <data name="Radio Voice Effect On / Off" xml:space="preserve">
+    <value>Radio Voice Effect On / Off</value>
+  </data>
+  <data name="Radio Voice Effect Stronger" xml:space="preserve">
+    <value>Radio Voice Effect Stronger</value>
+  </data>
+  <data name="Radio Voice Effect Weaker" xml:space="preserve">
+    <value>Radio Voice Effect Weaker</value>
+  </data>
 </root>

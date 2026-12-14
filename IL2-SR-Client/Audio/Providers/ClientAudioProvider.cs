@@ -133,13 +133,16 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
 
             if (globalSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects))
             {
+                var strength = RadioEffectStrength.Parse(
+                    globalSettings.GetClientSetting(ProfileSettingsKeys.RadioEffectsStrength).RawValue);
+
                 if (audio.ReceivedRadio == 0)
                 {
-                    AddRadioEffectIntercom(audio);
+                    AddRadioEffectIntercom(audio, strength);
                 }
                 else
                 {
-                    AddRadioEffect(audio);
+                    AddRadioEffect(audio, strength);
                 }
             }
 
@@ -172,15 +175,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
             //timer.Stop();
         }
 
-        private void AddRadioEffectIntercom(ClientAudio clientAudio)
+        private void AddRadioEffectIntercom(ClientAudio clientAudio, float strength)
         {
             var mixedAudio = clientAudio.PcmAudioShort;
 
             for (var i = 0; i < mixedAudio.Length; i++)
             {
-                var audio = mixedAudio[i] / 32768f;
+                var clean = mixedAudio[i] / 32768f;
 
-                audio = _highPassFilter.Transform(audio);
+                var audio = _highPassFilter.Transform(clean);
 
                 if (float.IsNaN(audio))
                     audio = _lowPassFilter.Transform(mixedAudio[i]);
@@ -189,13 +192,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
 
                 if (!float.IsNaN(audio))
                 {
-                    // clip
-                    if (audio > 1.0f)
-                        audio = 1.0f;
-                    if (audio < -1.0f)
-                        audio = -1.0f;
+                    var mixed = RadioEffectStrength.Mix(clean, audio, strength);
 
-                    mixedAudio[i] = (short)(audio * 32767);
+                    // clip
+                    if (mixed > 1.0)
+                        mixed = 1.0;
+                    if (mixed < -1.0)
+                        mixed = -1.0;
+
+                    mixedAudio[i] = (short)(mixed * 32767);
                 }
             }
 
@@ -214,23 +219,28 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
         }
 
 
-        private void AddRadioEffect(ClientAudio clientAudio)
+        private void AddRadioEffect(ClientAudio clientAudio, float strength)
         {
             var mixedAudio = clientAudio.PcmAudioShort;
 
+            // Read once per packet, not per sample
+            var clipping = globalSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping);
+            var clipLevel = RadioEffectStrength.ClipLevel(strength);
+
             for (var i = 0; i < mixedAudio.Length; i++)
             {
-                var audio = (double) mixedAudio[i] / 32768f;
+                var clean = (double) mixedAudio[i] / 32768f;
+                var audio = clean;
 
-                if (globalSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping))
+                if (clipping)
                 {
-                    if (audio > RadioFilter.CLIPPING_MAX)
+                    if (audio > clipLevel)
                     {
-                        audio = RadioFilter.CLIPPING_MAX;
+                        audio = clipLevel;
                     }
-                    else if (audio < RadioFilter.CLIPPING_MIN)
+                    else if (audio < -clipLevel)
                     {
-                        audio = RadioFilter.CLIPPING_MIN;
+                        audio = -clipLevel;
                     }
                 }
 
@@ -241,7 +251,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
                     audio = filter.ProcessSample(audio);
 
                     if (double.IsNaN(audio))
-                        audio = (double) mixedAudio[j] / 32768f;
+                        audio = clean;
                     else
                     {
                         // clip
@@ -251,6 +261,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
                             audio = -1.0f;
                     }
                 }
+
+                audio = RadioEffectStrength.Mix(clean, audio, strength);
 
                 var shortAudio = (short)(audio * 32767);
 

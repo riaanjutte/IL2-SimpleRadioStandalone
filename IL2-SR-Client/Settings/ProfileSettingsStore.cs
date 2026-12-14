@@ -53,6 +53,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         TextToSpeechVolume,
         SelectedRadioMutedVolume,
         PTTReleaseDelay, // How long to hold the PTT after release
+
+        RadioEffectsStrength, // 0.1 to 1.0, how much of the radio voice effect is heard
     }
 
     public class ProfileSettingsStore
@@ -66,6 +68,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         {
             {ProfileSettingsKeys.RadioEffects.ToString(), "false"},
             {ProfileSettingsKeys.RadioEffectsClipping.ToString(), "false"},
+            {ProfileSettingsKeys.RadioEffectsStrength.ToString(), "1.0"},
             {ProfileSettingsKeys.RadioEncryptionEffects.ToString(), "false"},
             {ProfileSettingsKeys.NATOTone.ToString(), "false"},
 

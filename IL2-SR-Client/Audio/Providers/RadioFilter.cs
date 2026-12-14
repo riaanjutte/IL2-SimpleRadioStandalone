@@ -45,35 +45,40 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
             get { return _source.WaveFormat; }
         }
 
-        public static readonly float CLIPPING_MAX = 4000 / 32768f;
-        public static readonly float CLIPPING_MIN = (4000 / 32768f)*-1;
-
         public int Read(float[] buffer, int offset, int sampleCount)
         {
             var samplesRead = _source.Read(buffer, offset, sampleCount);
-            if (!_globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects) || samplesRead <= 0)
+            var profileSettings = _globalSettings.ProfileSettingsStore;
+            if (!profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects) || samplesRead <= 0)
             {
                 return samplesRead;
             }
 
+            // Read once per buffer, not per sample
+            var clipping = profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping);
+            var strength = RadioEffectStrength.Parse(
+                profileSettings.GetClientSetting(ProfileSettingsKeys.RadioEffectsStrength).RawValue);
+            var clipLevel = RadioEffectStrength.ClipLevel(strength);
+
             for (var n = 0; n < sampleCount; n++)
             {
-                var audio = (double) buffer[offset + n];
-                if (audio == 0)
+                var clean = (double) buffer[offset + n];
+                if (clean == 0)
                 {
                     continue;
                 }
                 // because we have silence in one channel (if a user picks radio left or right ear) we don't want to transform it or it'll play in both
 
-                if (_globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping))
+                var audio = clean;
+                if (clipping)
                 {
-                    if (audio > CLIPPING_MAX)
+                    if (audio > clipLevel)
                     {
-                        audio = CLIPPING_MAX;
+                        audio = clipLevel;
                     }
-                    else if (audio < CLIPPING_MIN)
+                    else if (audio < -clipLevel)
                     {
-                        audio = CLIPPING_MIN;
+                        audio = -clipLevel;
                     }
                 }
 
@@ -83,9 +88,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
                     audio = filter.ProcessSample(audio);
 
                     if (double.IsNaN(audio))
-                        audio = buffer[offset + n];
+                        audio = clean;
                 }
-                buffer[offset + n] = (float) audio;
+                buffer[offset + n] = (float) RadioEffectStrength.Mix(clean, audio, strength);
             }
 
             //   Console.WriteLine("Read:"+samplesRead+" Time - " + _stopwatch.ElapsedMilliseconds);
