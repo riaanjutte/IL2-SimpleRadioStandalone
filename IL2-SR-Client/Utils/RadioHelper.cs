@@ -5,6 +5,7 @@ using System.Linq;
 using System.ServiceModel.Channels;
 using System.Text;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio.Models;
+using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network.Models;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Settings;
@@ -300,6 +301,55 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
             {
                 return _microphoneMuted;
             }
+        }
+
+        /// <summary>Switches the radio voice effect on or off, keeping its strength for when it is switched back on.</summary>
+        public static void ToggleRadioEffect()
+        {
+            var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
+            var enabled = !profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
+            profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffects, enabled);
+
+            MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
+            MessageHub.Instance.Publish(new TextToSpeechMessage()
+            {
+                Message = enabled
+                    ? "Radio effect on, " + RadioEffectStrength.Percent(GetRadioEffectStrength()) + " percent"
+                    : "Radio effect off"
+            });
+        }
+
+        public static void RadioEffectStrengthUp()
+        {
+            StepRadioEffectStrength(1);
+        }
+
+        public static void RadioEffectStrengthDown()
+        {
+            StepRadioEffectStrength(-1);
+        }
+
+        private static float GetRadioEffectStrength()
+        {
+            return RadioEffectStrength.Parse(GlobalSettingsStore.Instance.ProfileSettingsStore
+                .GetClientSetting(ProfileSettingsKeys.RadioEffectsStrength).RawValue);
+        }
+
+        private static void StepRadioEffectStrength(int steps)
+        {
+            var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
+            var strength = RadioEffectStrength.StepBy(GetRadioEffectStrength(), steps);
+            profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffectsStrength, RadioEffectStrength.Format(strength));
+
+            var percent = RadioEffectStrength.Percent(strength) + " percent";
+            MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
+            MessageHub.Instance.Publish(new TextToSpeechMessage()
+            {
+                // Changing the strength does not switch the effect on, so say when it will not be heard yet
+                Message = profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects)
+                    ? "Radio effect " + percent
+                    : "Radio effect off, strength " + percent
+            });
         }
 
         public static void SetMicrophoneMuted(bool muted)

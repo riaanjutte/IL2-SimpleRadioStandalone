@@ -793,6 +793,15 @@
                                 <local:InputBindingControl x:Name="IntercomVolumeAxis"
                                                            ControlInputBinding="{x:Static settings:InputBinding.IntercomVolumeAxis}"
                                                            InputName="Intercom Volume (Axis)" />
+                                <local:InputBindingControl x:Name="ToggleRadioEffect"
+                                                           ControlInputBinding="{x:Static settings:InputBinding.ToggleRadioEffect}"
+                                                           InputName="Radio Voice Effect On / Off" />
+                                <local:InputBindingControl x:Name="RadioEffectStrengthUp"
+                                                           ControlInputBinding="{x:Static settings:InputBinding.RadioEffectStrengthUp}"
+                                                           InputName="Radio Voice Effect Stronger" />
+                                <local:InputBindingControl x:Name="RadioEffectStrengthDown"
+                                                           ControlInputBinding="{x:Static settings:InputBinding.RadioEffectStrengthDown}"
+                                                           InputName="Radio Voice Effect Weaker" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -1465,24 +1474,57 @@
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
+                                   Content="Radio Voice Effect Strength" />
+
+                            <StackPanel Grid.Row="7"
+                                        Grid.Column="1"
+                                        Margin="10">
+                                <Slider x:Name="RadioEffectsStrength"
+                                        TickPlacement="BottomRight"
+                                        SmallChange="0.1"
+                                        LargeChange="0.1"
+                                        IsSnapToTickEnabled="True"
+                                        TickFrequency="0.1"
+                                        VerticalAlignment="Center"
+                                        VerticalContentAlignment="Center"
+                                        Maximum="1.0"
+                                        Value="1.0"
+                                        Minimum="0.1"
+                                        IsEnabled="False" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Label Grid.Column="0" FontSize="12" Content="10%" HorizontalAlignment="Left" />
+                                    <Label Grid.Column="1" FontSize="12" Content="55%" HorizontalAlignment="Center" />
+                                    <Label Grid.Column="2" FontSize="12" Content="100%" HorizontalAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+
+                            <Label Grid.Row="8"
+                                   Grid.Column="0"
+                                   HorizontalContentAlignment="Center"
+                                   VerticalContentAlignment="Center"
                                    Content="Enable Text to Speech (beta)" />
 
                             <ToggleButton Name="EnableTextToSpeech"
-                                          Grid.Row="7"
+                                          Grid.Row="8"
                                           Grid.Column="1"
                                           HorizontalContentAlignment="Center"
                                           VerticalContentAlignment="Center"
                                           Click="EnableTextToSpeech_OnClick">
                             </ToggleButton>
 
-                            <Label Grid.Row="8"
+                            <Label Grid.Row="9"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Text To Speech Volume" />
 
                             <Slider x:Name="TextToSpeechVolume"
-                                    Grid.Row="8"
+                                    Grid.Row="9"
                                     Grid.Column="1"
                                     TickPlacement="BottomRight"
                                     SmallChange="0.05" 
@@ -1498,13 +1540,13 @@
                                     IsEnabled="False"
                                      />
 
-                            <Label Grid.Row="9"
+                            <Label Grid.Row="10"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Selected Radio Muted Volume" />
 
-                            <StackPanel Grid.Row="9"
+                            <StackPanel Grid.Row="10"
                                         Grid.Column="1"
                                         Margin="10">
                                 <Slider x:Name="SelectedRadioMutedVolume"
@@ -1531,26 +1573,26 @@
                                 </Grid>
                             </StackPanel>
 
-                            <Label Grid.Row="10"
+                            <Label Grid.Row="11"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Wrap Next Radio" />
                             <ToggleButton Name="WrapNextRadio"
-                                          Grid.Row="10"
+                                          Grid.Row="11"
                                           Grid.Column="1"
                                           HorizontalContentAlignment="Center"
                                           VerticalContentAlignment="Center"
                                           Click="EnableRadioWrap_OnClick">
                             </ToggleButton>
 
-                            <Label Grid.Row="11"
+                            <Label Grid.Row="12"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Push to Talk Release Delay (ms)" />
 
-                            <StackPanel Grid.Row="11"
+                            <StackPanel Grid.Row="12"
                                         Grid.Column="1"  Margin="10">
 
                                 <Slider x:Name="PTTReleaseDelay"
@@ -1580,33 +1622,33 @@
                             </StackPanel>
                             
 
-                            <Label Grid.Row="12"
+                            <Label Grid.Row="13"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Intercom Audio Channel" />
                             <local:RadioChannelConfigUi x:Name="IntercomConfig"
-                                                        Grid.Row="12"
+                                                        Grid.Row="13"
                                                         Grid.Column="1"
                                                         ProfileSettingKey="{x:Static settings:ProfileSettingsKeys.IntercomChannel}" />
 
-                            <Label Grid.Row="13"
+                            <Label Grid.Row="14"
                                Grid.Column="0"
                                HorizontalContentAlignment="Center"
                                VerticalContentAlignment="Center"
                                Content="First Radio Audio Channel" />
                             <local:RadioChannelConfigUi x:Name="Radio1Config"
-                                                    Grid.Row="13"
+                                                    Grid.Row="14"
                                                     Grid.Column="1"
                                                     ProfileSettingKey="{x:Static settings:ProfileSettingsKeys.Radio1Channel}" />
 
-                            <Label Grid.Row="14"
+                            <Label Grid.Row="15"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
                                    Content="Second Radio Audio Channel" />
                             <local:RadioChannelConfigUi x:Name="Radio2Config"
-                                                        Grid.Row="14"
+                                                        Grid.Row="15"
                                                         Grid.Column="1"
                                                         ProfileSettingKey="{x:Static settings:ProfileSettingsKeys.Radio2Channel}" />
 

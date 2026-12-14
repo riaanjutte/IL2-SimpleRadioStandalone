@@ -1080,4 +1080,16 @@ Joignez ce fichier ZIP au ticket GitHub ouvert dans votre navigateur.</value>
   <data name="This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust." xml:space="preserve">
     <value>Ce n'est pas la valeur par défaut de cette version ({0}). Une mise à jour télécharge un programme d'installation depuis ce dépôt et l'exécute en tant qu'administrateur. N'utilisez qu'un dépôt de confiance.</value>
   </data>
+  <data name="Radio Voice Effect Strength" xml:space="preserve">
+    <value>Intensité de l'effet de voix radio</value>
+  </data>
+  <data name="Radio Voice Effect On / Off" xml:space="preserve">
+    <value>Effet de voix radio activé / désactivé</value>
+  </data>
+  <data name="Radio Voice Effect Stronger" xml:space="preserve">
+    <value>Effet de voix radio plus fort</value>
+  </data>
+  <data name="Radio Voice Effect Weaker" xml:space="preserve">
+    <value>Effet de voix radio plus faible</value>
+  </data>
 </root>
