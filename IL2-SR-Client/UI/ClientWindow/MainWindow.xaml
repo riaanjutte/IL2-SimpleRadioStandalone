@@ -1131,7 +1131,6 @@
                             <TextBox x:Name="UpdateRepositoryBox"
                                      Grid.Row="0"
                                      Grid.Column="1"
-                                     MinWidth="200"
                                      Margin="0,4,0,0"
                                      VerticalContentAlignment="Center"
                                      MaxLines="1"
