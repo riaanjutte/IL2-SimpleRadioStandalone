@@ -1118,6 +1118,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition />
                                 <RowDefinition />
+                                <RowDefinition />
                             </Grid.RowDefinitions>
 
                             <Label Grid.Row="0"
@@ -1126,35 +1127,36 @@
                                    VerticalContentAlignment="Center"
                                    Content="Update from GitHub" />
 
-                            <Grid Grid.Row="0"
-                                  Grid.Column="1"
-                                  Margin="0,4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="UpdateRepositoryBox"
-                                         Grid.Column="0"
-                                         MinWidth="200"
-                                         MaxLines="1"
-                                         ToolTip="The GitHub repository updates come from, as owner/name." />
-                                <Button x:Name="UpdateRepositoryUseButton"
+                            <!-- The repository gets the whole value column; the buttons sit under it. -->
+                            <TextBox x:Name="UpdateRepositoryBox"
+                                     Grid.Row="0"
+                                     Grid.Column="1"
+                                     MinWidth="200"
+                                     Margin="0,4,0,0"
+                                     VerticalContentAlignment="Center"
+                                     MaxLines="1"
+                                     ToolTip="The GitHub repository updates come from, as owner/name." />
+
+                            <StackPanel Grid.Row="1"
                                         Grid.Column="1"
-                                        Margin="6,0,0,0"
-                                        Padding="10,0"
+                                        Margin="0,6,0,0"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal">
+                                <Button x:Name="UpdateRepositoryUseButton"
+                                        MinWidth="80"
+                                        Padding="10,2"
                                         Click="UpdateRepositoryUseButton_Click"
                                         Content="Use" />
                                 <Button x:Name="UpdateRepositoryDefaultButton"
-                                        Grid.Column="2"
+                                        MinWidth="80"
                                         Margin="6,0,0,0"
-                                        Padding="10,0"
+                                        Padding="10,2"
                                         Click="UpdateRepositoryDefaultButton_Click"
                                         Content="Default" />
-                            </Grid>
+                            </StackPanel>
 
                             <TextBlock x:Name="UpdateSourceStatusText"
-                                       Grid.Row="1"
+                                       Grid.Row="2"
                                        Grid.ColumnSpan="2"
                                        MaxWidth="560"
                                        Margin="0,4,0,6"
