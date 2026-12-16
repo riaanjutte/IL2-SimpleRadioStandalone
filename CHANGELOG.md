@@ -6,6 +6,10 @@
 
 - Client: a local status API for overlays and other tools on the same PC. `GET http://127.0.0.1:4350/status` returns SRS's state as JSON: the connected players with their side and channels, your radios and what you are transmitting on, and who is heard on each radio. It is read-only and can't be reached from other computers, so a tool can read it without running as administrator. Change the port with `LocalStatusApiPort` in `global.cfg`, or set it to `0` to turn the API off. See [Local status API](https://srsforil2.com/contributing/local-status-api/).
 
+### Changed
+
+- Client: when a voice transmission reaches SRS but plays on none of your radios, `clientlog.txt` now says so, with the sender, the frequency it was sent on and your radios' frequencies. Before, nothing was logged, so a player who couldn't hear one person had nothing to go on. Each player is logged at most once every 10 seconds.
+
 ## IL2-SRS 1.0.6.0-beta.1
 
 ### Added
