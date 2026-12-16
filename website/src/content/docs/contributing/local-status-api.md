@@ -39,6 +39,7 @@ The API shows the same information as the SRS windows, and nothing more. In part
       "guid": "Hq3kQe0sZ0yX4b9m1c2d3e",
       "name": "BROADWAY",
       "coalition": 2,
+      "roster": { "callsign": "PALADIN-1", "vehicle": "FW 190 A-6", "field": "ARN", "fieldName": "Arnhem" },
       "radios": [
         { "radio": 1, "freq": 251000000.0, "channel": 1, "modulation": "AM" },
         { "radio": 2, "freq": 252000000.0, "channel": 2, "modulation": "AM" }
@@ -61,6 +62,7 @@ The API shows the same information as the SRS windows, and nothing more. In part
 | `self.radios` | Your radios that are switched on. |
 | `receiving` | Your radios that are playing a transmission now (within the last 0.35 s). `sentBy` is the speaker's name, or `null` when SRS doesn't show it: the server or the player's **Show transmitter name** setting has it turned off. Intercom always names the speaker. |
 | `clients` | Everyone connected to the server, both sides, as in the SRS client list, sorted by name. It includes you. |
+| `clients[].roster` | The player's Pilot Roster details, for players on your side; `null` for the other side and when you have no side yet. See below. |
 
 Each radio has:
 
@@ -70,6 +72,20 @@ Each radio has:
 | `freq` | Frequency in Hz. Channel *n* is 250 MHz + *n* MHz. |
 | `channel` | The SRS channel number, or `0` for intercom. |
 | `modulation` | `AM`, `FM` or `INTERCOM`. |
+
+
+### `roster`
+
+The same details the Pilot Roster window shows. The server assigns them; any of them is `null` when it hasn't.
+
+| Field | Meaning |
+|---|---|
+| `callsign` | Assigned callsign, such as `PALADIN-1`. `null` while the player still has to request one (the roster shows "Req. Callsign"). |
+| `vehicle` | The aircraft, such as `FW 190 A-6`. |
+| `field` | The airfield's short code, as in the roster's FLD column, such as `ARN`. `null` when SRS has no code for that airfield. |
+| `fieldName` | The airfield's full name, as the server sends it. |
+
+The pilot is `name`, one level up.
 
 ## Limits
 

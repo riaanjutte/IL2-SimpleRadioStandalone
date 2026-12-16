@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
@@ -70,6 +71,41 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
             // The null intercom and the disabled radio are left out.
             Assert.AreEqual(1, ((JArray) clients[0]["radios"]).Count);
             Assert.AreEqual(2, (int) clients[0]["radios"][0]["channel"]);
+        }
+
+        [TestMethod]
+        public void SnapshotGivesRosterDetailsForOwnSideOnly()
+        {
+            var own = Radios(null, Am(1)); // coalition 2
+            var friend = new SRClient
+            {
+                ClientGuid = "friend", Name = "ITAF_Graycap", Coalition = 2,
+                AssignedCallsign = "GRIZZLY-6", AssignedVehicle = "Bf 109 G-6 Late", AssignedAirfield = "Bierset",
+                GameState = Radios(null, Am(1))
+            };
+            var waiting = new SRClient { ClientGuid = "waiting", Name = "ATAG_Rush", Coalition = 2, GameState = Radios(null, Am(3)) };
+            var enemy = new SRClient
+            {
+                ClientGuid = "enemy", Name = "Bandit", Coalition = 1,
+                AssignedCallsign = "RED-1", AssignedVehicle = "Yak-1", AssignedAirfield = "Bierset",
+                GameState = Radios(null, Am(1))
+            };
+
+            var clients = (JArray) JObject.Parse(LocalStatusSnapshot.Build(true, "me", "Haluter", own,
+                new RadioSendingState(), new RadioReceivingState[3], new[] { friend, waiting, enemy }))["clients"];
+
+            var friendRoster = clients.First(c => (string) c["guid"] == "friend")["roster"];
+            Assert.AreEqual("GRIZZLY-6", (string) friendRoster["callsign"]);
+            Assert.AreEqual("Bf 109 G-6 Late", (string) friendRoster["vehicle"]);
+            Assert.AreEqual("BIE", (string) friendRoster["field"]);
+            Assert.AreEqual("Bierset", (string) friendRoster["fieldName"]);
+
+            var waitingRoster = clients.First(c => (string) c["guid"] == "waiting")["roster"];
+            Assert.AreEqual(JTokenType.Null, waitingRoster["callsign"].Type);
+            Assert.AreEqual(JTokenType.Null, waitingRoster["field"].Type);
+
+            // The Pilot Roster shows only your own side, so the API doesn't give the enemy's details either.
+            Assert.AreEqual(JTokenType.Null, clients.First(c => (string) c["guid"] == "enemy")["roster"].Type);
         }
 
         [TestMethod]

@@ -4,7 +4,7 @@
 
 ### Added
 
-- Client: a local status API for overlays and other tools on the same PC. `GET http://127.0.0.1:4350/status` returns SRS's state as JSON: the connected players with their side and channels, your radios and what you are transmitting on, and who is heard on each radio. It is read-only and can't be reached from other computers, so a tool can read it without running as administrator. Change the port with `LocalStatusApiPort` in `global.cfg`, or set it to `0` to turn the API off. See [Local status API](https://srsforil2.com/contributing/local-status-api/).
+- Client: a local status API for overlays and other tools on the same PC. `GET http://127.0.0.1:4350/status` returns SRS's state as JSON: the connected players with their side and channels (and, for your own side, their callsign, aircraft and airfield from the Pilot Roster), your radios and what you are transmitting on, and who is heard on each radio. It is read-only and can't be reached from other computers, so a tool can read it without running as administrator. Change the port with `LocalStatusApiPort` in `global.cfg`, or set it to `0` to turn the API off. See [Local status API](https://srsforil2.com/contributing/local-status-api/).
 
 ### Changed
 
