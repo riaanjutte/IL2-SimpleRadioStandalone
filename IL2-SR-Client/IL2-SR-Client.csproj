@@ -260,6 +260,8 @@
     <Compile Include="Input\InputBindState.cs" />
     <Compile Include="Network\IL2\IL2RadioSyncHandler.cs" />
     <Compile Include="Network\IL2\Models\CombinedRadioState.cs" />
+    <Compile Include="Network\LocalStatusServer.cs" />
+    <Compile Include="Network\LocalStatusSnapshot.cs" />
     <Compile Include="Network\UDPCommandHandler.cs" />
     <Compile Include="Network\UDPVoiceHandler.cs" />
     <Compile Include="Settings\SynchedServerSettings.cs" />
