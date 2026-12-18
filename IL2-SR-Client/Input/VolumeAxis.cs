@@ -7,8 +7,8 @@ using SharpDX.DirectInput;
 namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 {
     /// <summary>
-    /// Joystick axes bound to the radio volume sliders. The axis index is stored in InputDevice.Button
-    /// and the invert flag in InputDevice.ButtonValue (1 = inverted).
+    /// Joystick axes bound to the radio volume sliders and the radio voice effect strength. The axis index is
+    /// stored in InputDevice.Button and the invert flag in InputDevice.ButtonValue (1 = inverted).
     /// </summary>
     public static class VolumeAxis
     {
@@ -40,9 +40,19 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
         public static int AxisCount => AxisNames.Length;
 
+        /// <summary>Every axis binding: the volume axes, then the radio voice effect strength.</summary>
+        public static readonly IReadOnlyList<InputBinding> AllBindings =
+            Bindings.Concat(new[] { InputBinding.RadioEffectStrengthAxis }).ToList();
+
         public static bool IsVolumeAxisBinding(InputBinding binding)
         {
             return Bindings.Contains(binding);
+        }
+
+        /// <summary>True for any binding assigned to an axis rather than a button.</summary>
+        public static bool IsAxisBinding(InputBinding binding)
+        {
+            return AllBindings.Contains(binding);
         }
 
         /// <summary>Index in PlayerGameState.radios, where 0 is the intercom.</summary>

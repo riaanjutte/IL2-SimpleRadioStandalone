@@ -51,6 +51,22 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
             return Clamp((float) Math.Round(Clamp(current) / Step + steps) * Step);
         }
 
+        /// <summary>
+        /// An axis position from 0 to 1 spread over the whole range in whole steps, like the slider, so a sweep
+        /// changes the setting (and saves the profile) at most once per step.
+        /// </summary>
+        public static float FromAxis(float position)
+        {
+            if (float.IsNaN(position))
+            {
+                return Default;
+            }
+
+            position = Math.Max(0f, Math.Min(1f, position));
+            var strength = Minimum + position * (Maximum - Minimum);
+            return Clamp((float) Math.Round(strength / Step, MidpointRounding.AwayFromZero) * Step);
+        }
+
         public static int Percent(float strength)
         {
             return (int) Math.Round(Clamp(strength) * 100);

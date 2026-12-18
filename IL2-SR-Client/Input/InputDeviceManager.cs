@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Settings;
 using Ciribob.IL2.SimpleRadio.Standalone.Common;
@@ -1065,7 +1066,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         {
             var currentInputProfile = _globalSettings.ProfileSettingsStore.GetCurrentInputProfile();
 
-            foreach (var binding in VolumeAxis.Bindings)
+            foreach (var binding in VolumeAxis.AllBindings)
             {
                 InputDevice axisBinding;
                 if (!currentInputProfile.TryGetValue(binding, out axisBinding) || axisBinding == null)
@@ -1080,19 +1081,31 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                     continue;
                 }
 
-                // Applied only on movement, so the overlay slider still works in between.
+                // Applied only on movement, so the overlay and Settings sliders still work in between.
                 float lastVolume;
                 if (_lastAxisVolumes.TryGetValue(binding, out lastVolume) && !VolumeAxis.HasMoved(lastVolume, volume))
                 {
                     continue;
                 }
 
-                // A missing or disabled radio, or one whose volume the game sets, is retried on the next poll.
-                if (RadioHelper.SetRadioVolume(volume, VolumeAxis.GetRadioId(binding)))
+                if (ApplyAxis(binding, volume))
                 {
                     _lastAxisVolumes[binding] = volume;
                 }
             }
+        }
+
+        /// <param name="position">The axis position from 0 to 1, after any inversion.</param>
+        private static bool ApplyAxis(InputBinding binding, float position)
+        {
+            if (binding == InputBinding.RadioEffectStrengthAxis)
+            {
+                RadioHelper.SetRadioEffectStrength(RadioEffectStrength.FromAxis(position));
+                return true;
+            }
+
+            // A missing or disabled radio, or one whose volume the game sets, is retried on the next poll.
+            return RadioHelper.SetRadioVolume(position, VolumeAxis.GetRadioId(binding));
         }
 
         private bool TryGetAxisVolume(InputDevice axisBinding, Dictionary<Guid, object> deviceStateCache, out float volume)
@@ -1543,9 +1556,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
             //REMEMBER TO UPDATE THIS WHEN NEW BINDINGS ARE ADDED
             //MIN + MAX bind numbers
-            for (int i = (int)InputBinding.Intercom; i <= (int)InputBinding.RadioEffectStrengthDown; i++)
+            for (int i = (int)InputBinding.Intercom; i <= (int)InputBinding.RadioEffectStrengthAxis; i++)
             {
-                if (VolumeAxis.IsVolumeAxisBinding((InputBinding)i) || !currentInputProfile.ContainsKey((InputBinding)i))
+                if (VolumeAxis.IsAxisBinding((InputBinding)i) || !currentInputProfile.ContainsKey((InputBinding)i))
                 {
                     continue;
                 }

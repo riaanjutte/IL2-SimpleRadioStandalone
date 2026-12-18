@@ -802,6 +802,9 @@
                                 <local:InputBindingControl x:Name="RadioEffectStrengthDown"
                                                            ControlInputBinding="{x:Static settings:InputBinding.RadioEffectStrengthDown}"
                                                            InputName="Radio Voice Effect Weaker" />
+                                <local:InputBindingControl x:Name="RadioEffectStrengthAxis"
+                                                           ControlInputBinding="{x:Static settings:InputBinding.RadioEffectStrengthAxis}"
+                                                           InputName="Radio Voice Effect Strength (Axis)" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

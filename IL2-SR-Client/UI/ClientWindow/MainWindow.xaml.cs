@@ -853,6 +853,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             RadioEffectStrengthDown.InputName = LocalizationManager.Get("Radio Voice Effect Weaker");
             RadioEffectStrengthDown.ControlInputBinding = InputBinding.RadioEffectStrengthDown;
             RadioEffectStrengthDown.InputDeviceManager = InputManager;
+
+            RadioEffectStrengthAxis.InputName = LocalizationManager.Get("Radio Voice Effect Strength (Axis)");
+            RadioEffectStrengthAxis.ControlInputBinding = InputBinding.RadioEffectStrengthAxis;
+            RadioEffectStrengthAxis.InputDeviceManager = InputManager;
         }
 
         private void RefreshInputBindingLabels()
@@ -906,6 +910,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             ToggleRadioEffect.InputName = LocalizationManager.Get("Radio Voice Effect On / Off");
             RadioEffectStrengthUp.InputName = LocalizationManager.Get("Radio Voice Effect Stronger");
             RadioEffectStrengthDown.InputName = LocalizationManager.Get("Radio Voice Effect Weaker");
+            RadioEffectStrengthAxis.InputName = LocalizationManager.Get("Radio Voice Effect Strength (Axis)");
 
             ReloadInputBindings();
         }
@@ -967,6 +972,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             ToggleRadioEffect.LoadInputSettings();
             RadioEffectStrengthUp.LoadInputSettings();
             RadioEffectStrengthDown.LoadInputSettings();
+            RadioEffectStrengthAxis.LoadInputSettings();
         }
 
         private void ReloadRadioAudioChannelSettings()

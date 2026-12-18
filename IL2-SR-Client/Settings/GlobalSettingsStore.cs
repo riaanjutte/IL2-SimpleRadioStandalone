@@ -285,6 +285,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         RadioEffectStrengthDown = 159,
         ModifierRadioEffectStrengthDown = 259,
 
+        RadioEffectStrengthAxis = 160,
+
     }
 
 
