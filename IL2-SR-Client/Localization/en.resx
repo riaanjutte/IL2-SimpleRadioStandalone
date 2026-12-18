@@ -1065,4 +1065,7 @@ Attach this ZIP to the GitHub issue that opened in your browser.</value>
   <data name="Radio Voice Effect Weaker" xml:space="preserve">
     <value>Radio Voice Effect Weaker</value>
   </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Radio Voice Effect Strength (Axis)</value>
+  </data>
 </root>

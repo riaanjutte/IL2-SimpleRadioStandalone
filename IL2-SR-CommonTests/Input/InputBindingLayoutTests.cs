@@ -1,3 +1,4 @@
+using System;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Settings;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -89,6 +90,18 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Input
             Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.ToggleRadioEffect));
             Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.RadioEffectStrengthUp));
             Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.RadioEffectStrengthDown));
+        }
+
+        [TestMethod]
+        public void RadioEffectStrengthAxisIsAnAxisWithNoModifier()
+        {
+            Assert.IsTrue(VolumeAxis.IsAxisBinding(InputBinding.RadioEffectStrengthAxis));
+            Assert.IsFalse(VolumeAxis.IsVolumeAxisBinding(InputBinding.RadioEffectStrengthAxis));
+            Assert.IsTrue(VolumeAxis.IsAxisBinding(InputBinding.IntercomVolumeAxis));
+            Assert.IsFalse(VolumeAxis.IsAxisBinding(InputBinding.RadioEffectStrengthUp));
+            Assert.IsTrue(InputBinding.RadioEffectStrengthAxis < InputBinding.ModifierIntercom);
+            Assert.IsFalse(Enum.IsDefined(typeof(InputBinding), (int)InputBinding.RadioEffectStrengthAxis + 100));
+            Assert.IsFalse(InputDeviceManager.IsRadioControlBinding(InputBinding.RadioEffectStrengthAxis));
         }
 
         [TestMethod]

@@ -75,5 +75,24 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Audio
             Assert.AreEqual(RadioEffectStrength.Minimum, strength, Tolerance);
             Assert.AreEqual(10, RadioEffectStrength.Percent(strength));
         }
+
+        [TestMethod]
+        public void AxisCoversTheWholeRangeInTenPercentSteps()
+        {
+            Assert.AreEqual(0.1f, RadioEffectStrength.FromAxis(0f), Tolerance);
+            Assert.AreEqual(1.0f, RadioEffectStrength.FromAxis(1f), Tolerance);
+            Assert.AreEqual(0.6f, RadioEffectStrength.FromAxis(0.56f), Tolerance);
+            Assert.AreEqual(0.5f, RadioEffectStrength.FromAxis(0.44f), Tolerance);
+            Assert.AreEqual(0.1f, RadioEffectStrength.FromAxis(-0.5f), Tolerance);
+            Assert.AreEqual(1.0f, RadioEffectStrength.FromAxis(float.NaN), Tolerance);
+
+            var steps = new System.Collections.Generic.HashSet<int>();
+            for (var position = 0; position <= 1000; position++)
+            {
+                steps.Add(RadioEffectStrength.Percent(RadioEffectStrength.FromAxis(position / 1000f)));
+            }
+
+            Assert.AreEqual(10, steps.Count);
+        }
     }
 }

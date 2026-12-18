@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.ServiceModel.Channels;
 using System.Text;
+using System.Threading;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio.Models;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
@@ -27,6 +28,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         private static readonly HashSet<int> MutedRadios = new HashSet<int>();
         private static readonly object MutedRadiosLock = new object();
         private static bool _microphoneMuted;
+        internal const int RadioEffectAxisAnnouncementDelayMs = 600;
+        private static readonly Timer RadioEffectAxisAnnouncement = new Timer(_ => AnnounceRadioEffectStrengthWhileOff());
      
         public static bool SelectRadio(int radioId, bool tts = true)
         {
@@ -327,6 +330,44 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         public static void RadioEffectStrengthDown()
         {
             StepRadioEffectStrength(-1);
+        }
+
+        /// <summary>
+        /// Sets the strength from an axis. While the effect is on, the change itself is the feedback, so nothing
+        /// is said. While it is off there is nothing to hear, so once the axis has settled, text to speech says
+        /// the effect is off and gives the new strength.
+        /// </summary>
+        public static void SetRadioEffectStrength(float strength)
+        {
+            var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
+            strength = RadioEffectStrength.Clamp(strength);
+            if (RadioEffectStrength.Percent(strength) == RadioEffectStrength.Percent(GetRadioEffectStrength()))
+            {
+                return;
+            }
+
+            profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffectsStrength, RadioEffectStrength.Format(strength));
+            MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
+
+            if (!profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects))
+            {
+                // Restarted by every step of a sweep, so only where the axis stops is read out.
+                RadioEffectAxisAnnouncement.Change(RadioEffectAxisAnnouncementDelayMs, Timeout.Infinite);
+            }
+        }
+
+        private static void AnnounceRadioEffectStrengthWhileOff()
+        {
+            // Switched on in the meantime: the On / Off key has already said so.
+            if (GlobalSettingsStore.Instance.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects))
+            {
+                return;
+            }
+
+            MessageHub.Instance.Publish(new TextToSpeechMessage()
+            {
+                Message = "Radio effect off, strength " + RadioEffectStrength.Percent(GetRadioEffectStrength()) + " percent"
+            });
         }
 
         private static float GetRadioEffectStrength()

@@ -1065,4 +1065,7 @@ Allega questo ZIP all'issue GitHub aperta nel browser.</value>
   <data name="Radio Voice Effect Weaker" xml:space="preserve">
     <value>Effetto voce radio più debole</value>
   </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Intensità dell'effetto voce radio (asse)</value>
+  </data>
 </root>

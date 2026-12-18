@@ -1065,4 +1065,7 @@
   <data name="Radio Voice Effect Weaker" xml:space="preserve">
     <value>Эффект радиоголоса слабее</value>
   </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Сила эффекта радиоголоса (ось)</value>
+  </data>
 </root>
