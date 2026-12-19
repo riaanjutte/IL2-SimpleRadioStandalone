@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 {
@@ -73,19 +74,33 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 
         public static UpdateReleaseInfo CreateCurrentReleaseInfo(string versionValue, string releaseTag)
         {
+            return CreateCurrentReleaseInfo(versionValue, releaseTag, null);
+        }
+
+        /// <param name="releaseTag">Upstream's release tag of the build (<see cref="ReleaseMetadata.ReleaseTag"/>):
+        /// a '-' in it makes the build a beta.</param>
+        /// <param name="buildSuffix">A fork's build suffix, such as <c>asken.1</c> (<see cref="ReleaseSource.BuildSuffix"/>),
+        /// or null. It orders the fork's builds of one version; it never makes a build a beta.</param>
+        public static UpdateReleaseInfo CreateCurrentReleaseInfo(string versionValue, string releaseTag, string buildSuffix)
+        {
             Version version;
             if (!TryParseReleaseVersion(releaseTag, out version))
             {
                 version = Version.Parse(versionValue);
             }
 
+            var isPrerelease = !string.IsNullOrWhiteSpace(releaseTag) &&
+                               NormalizeTag(releaseTag).IndexOf("-", StringComparison.Ordinal) >= 0;
+            var tagName = ReleaseSource.WithBuildSuffix(releaseTag, buildSuffix);
+
             return new UpdateReleaseInfo
             {
-                TagName = releaseTag,
+                TagName = tagName,
                 Version = version,
-                DisplayVersion = GetDisplayVersion(releaseTag, version),
-                IsPrerelease = !string.IsNullOrWhiteSpace(releaseTag) &&
-                               releaseTag.IndexOf("-", StringComparison.Ordinal) >= 0
+                DisplayVersion = GetDisplayVersion(tagName, version),
+                IsPrerelease = isPrerelease,
+                PrereleasePart = isPrerelease ? GetSuffixPart(releaseTag) : null,
+                BuildSuffix = string.IsNullOrWhiteSpace(buildSuffix) ? null : buildSuffix
             };
         }
 
@@ -182,6 +197,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                 return false;
             }
 
+            string prereleasePart;
+            string buildSuffix;
+            SplitSuffix(release.TagName, release.IsPrerelease, out prereleasePart, out buildSuffix);
+
             releaseInfo = new UpdateReleaseInfo
             {
                 TagName = release.TagName,
@@ -190,7 +209,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                 AssetDownloadUrl = asset.BrowserDownloadUrl,
                 Version = releaseVersion,
                 DisplayVersion = GetDisplayVersion(release.TagName, releaseVersion),
-                IsPrerelease = release.IsPrerelease
+                IsPrerelease = release.IsPrerelease,
+                PrereleasePart = prereleasePart,
+                BuildSuffix = buildSuffix
             };
             return true;
         }
@@ -244,22 +265,24 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                 return left.IsPrerelease ? -1 : 1;
             }
 
-            if (!left.IsPrerelease)
+            if (left.IsPrerelease)
             {
-                return 0;
+                var prereleaseCompare = ComparePrereleaseParts(left.PrereleasePart, right.PrereleasePart);
+                if (prereleaseCompare != 0)
+                {
+                    return prereleaseCompare;
+                }
             }
 
-            return ComparePrereleaseTags(left.TagName, right.TagName);
+            // A fork's builds of the same release: none is oldest, then by the build number.
+            return CompareBuildSuffixes(left.BuildSuffix, right.BuildSuffix);
         }
 
-        private static int ComparePrereleaseTags(string leftTag, string rightTag)
+        private static int ComparePrereleaseParts(string leftPrerelease, string rightPrerelease)
         {
-            var leftPrerelease = GetPrereleasePart(leftTag);
-            var rightPrerelease = GetPrereleasePart(rightTag);
-
             if (leftPrerelease == null && rightPrerelease == null)
             {
-                return string.CompareOrdinal(NormalizeTag(leftTag), NormalizeTag(rightTag));
+                return 0;
             }
 
             if (leftPrerelease == null)
@@ -272,8 +295,33 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                 return -1;
             }
 
-            var leftParts = leftPrerelease.Split('.');
-            var rightParts = rightPrerelease.Split('.');
+            return CompareDottedParts(leftPrerelease, rightPrerelease);
+        }
+
+        private static int CompareBuildSuffixes(string leftBuild, string rightBuild)
+        {
+            if (leftBuild == null && rightBuild == null)
+            {
+                return 0;
+            }
+
+            if (leftBuild == null)
+            {
+                return -1;
+            }
+
+            if (rightBuild == null)
+            {
+                return 1;
+            }
+
+            return CompareDottedParts(leftBuild, rightBuild);
+        }
+
+        private static int CompareDottedParts(string left, string right)
+        {
+            var leftParts = left.Split('.');
+            var rightParts = right.Split('.');
             var length = Math.Max(leftParts.Length, rightParts.Length);
 
             for (var i = 0; i < length; i++)
@@ -333,12 +381,19 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
             return string.Equals(NormalizeTag(left), NormalizeTag(right), StringComparison.OrdinalIgnoreCase);
         }
 
+        // The client's tag prefix before the version: "client-v1.0.6.0". Another prefix, such as "web-v1.0.6.0",
+        // is not a client version, so a web server release is skipped by its tag as well as by its assets.
+        private static readonly Regex TagPrefix = new Regex(@"^client-(?=[vV]?[0-9])",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
         private static string NormalizeTag(string tagName)
         {
-            return (tagName ?? string.Empty).Trim().TrimStart('v', 'V');
+            var tag = (tagName ?? string.Empty).Trim();
+            return TagPrefix.Replace(tag, string.Empty).TrimStart('v', 'V');
         }
 
-        private static string GetPrereleasePart(string tagName)
+        /// <summary>Everything after the version's first '-' (up to a '+'), or null.</summary>
+        private static string GetSuffixPart(string tagName)
         {
             var normalized = NormalizeTag(tagName);
             var suffixIndex = normalized.IndexOf('-');
@@ -351,6 +406,47 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
             return buildIndex > suffixIndex
                 ? normalized.Substring(suffixIndex + 1, buildIndex - suffixIndex - 1)
                 : normalized.Substring(suffixIndex + 1);
+        }
+
+        // A fork's build suffix: a word and a number, the last '-' part of a tag ("1.0.7.0-beta.1-asken.1").
+        private static readonly Regex BuildSuffixPart = new Regex(@"^[A-Za-z][A-Za-z0-9]*\.[0-9]+$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Splits a release tag's suffix into upstream's prerelease part and a fork's build suffix. GitHub's
+        /// prerelease flag says which kind a release is: a stable release's whole suffix is a build suffix
+        /// ("1.0.6.0-asken.1"); a beta's last part is one only after a prerelease part ("1.0.7.0-beta.1-asken.1").
+        /// A suffix that isn't a word and a number ("1.0.6.0-hotfix") is no build suffix: it orders nothing.
+        /// </summary>
+        private static void SplitSuffix(string tagName, bool isPrerelease, out string prereleasePart, out string buildSuffix)
+        {
+            prereleasePart = null;
+            buildSuffix = null;
+
+            var suffix = GetSuffixPart(tagName);
+            if (suffix == null)
+            {
+                return;
+            }
+
+            if (!isPrerelease)
+            {
+                if (BuildSuffixPart.IsMatch(suffix))
+                {
+                    buildSuffix = suffix;
+                }
+
+                return;
+            }
+
+            var lastDash = suffix.LastIndexOf('-');
+            if (lastDash > 0 && BuildSuffixPart.IsMatch(suffix.Substring(lastDash + 1)))
+            {
+                prereleasePart = suffix.Substring(0, lastDash);
+                buildSuffix = suffix.Substring(lastDash + 1);
+                return;
+            }
+
+            prereleasePart = suffix;
         }
     }
 
@@ -378,5 +474,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
         public Version Version { get; set; }
         public string DisplayVersion { get; set; }
         public bool IsPrerelease { get; set; }
+
+        /// <summary>Upstream's prerelease part of a beta ("beta.1"), or null.</summary>
+        public string PrereleasePart { get; set; }
+
+        /// <summary>A fork's build suffix ("asken.1"), or null.</summary>
+        public string BuildSuffix { get; set; }
     }
 }

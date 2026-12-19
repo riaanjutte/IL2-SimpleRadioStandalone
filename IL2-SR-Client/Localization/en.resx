@@ -1053,4 +1053,25 @@ Attach this ZIP to the GitHub issue that opened in your browser.</value>
   <data name="Unmute player" xml:space="preserve">
     <value>Unmute player</value>
   </data>
+  <data name="Update source" xml:space="preserve">
+    <value>Update source</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="The GitHub repository updates come from, as owner/name." xml:space="preserve">
+    <value>The GitHub repository updates come from, as owner/name.</value>
+  </data>
+  <data name="Write the repository as owner/name, as on GitHub." xml:space="preserve">
+    <value>Write the repository as owner/name, as on GitHub.</value>
+  </data>
+  <data name="Updates come from {0}." xml:space="preserve">
+    <value>Updates come from {0}.</value>
+  </data>
+  <data name="This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust." xml:space="preserve">
+    <value>This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust.</value>
+  </data>
 </root>

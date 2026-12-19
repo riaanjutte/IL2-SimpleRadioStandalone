@@ -15,33 +15,38 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
     //Quick and dirty update checker based on GitHub Published Versions
     public class UpdaterChecker
     {
-        public static readonly string GITHUB_USERNAME = ReleaseMetadata.GithubUsername;
-        public static readonly string GITHUB_REPOSITORY = ReleaseMetadata.GithubRepository;
+        // The build's default repository; a client setting can choose another (see ReleaseSource).
+        public static readonly string GITHUB_USERNAME = ReleaseSource.Build.Owner;
+        public static readonly string GITHUB_REPOSITORY = ReleaseSource.Build.Name;
         // Required for all requests against the GitHub API, as per https://developer.github.com/v3/#user-agent-required
-        public static readonly string GITHUB_USER_AGENT = ReleaseMetadata.GithubUserAgent;
+        public static readonly string GITHUB_USER_AGENT = ReleaseSource.Build.UserAgent;
 
         public static readonly string MINIMUM_PROTOCOL_VERSION = ReleaseMetadata.MinimumProtocolVersion;
 
         public static readonly string VERSION = ReleaseMetadata.Version;
-        public static readonly string RELEASE_TAG = ReleaseMetadata.ReleaseTag;
+        // Upstream's tag with the build's suffix, if it has one ("1.0.6.0-asken.1").
+        public static readonly string RELEASE_TAG = ReleaseSource.Build.ReleaseTag;
         public static readonly string DISPLAY_VERSION = string.IsNullOrWhiteSpace(RELEASE_TAG)
             ? VERSION
             : RELEASE_TAG;
 
         private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
-        public static async void CheckForUpdate(bool checkForBetaUpdates)
+        /// <param name="repository">The repository to update from (<c>owner/name</c>); empty or invalid means the build's default.</param>
+        public static async void CheckForUpdate(bool checkForBetaUpdates, string repository = null)
         {
-            var currentRelease = UpdateReleaseSelector.CreateCurrentReleaseInfo(VERSION, RELEASE_TAG);
+            var source = ReleaseSource.Build.WithRepository(repository);
+            var currentRelease = UpdateReleaseSelector.CreateCurrentReleaseInfo(
+                VERSION, ReleaseMetadata.ReleaseTag, ReleaseSource.Build.BuildSuffix);
 
 #if DEBUG
             _logger.Info("Skipping update check due to DEBUG mode");
 #else
             try  
             {
-                var githubClient = new GitHubClient(new ProductHeaderValue(GITHUB_USER_AGENT, VERSION));
+                var githubClient = new GitHubClient(new ProductHeaderValue(source.UserAgent, VERSION));
             
-                var releases = await githubClient.Repository.Release.GetAll(GITHUB_USERNAME, GITHUB_REPOSITORY);
+                var releases = await githubClient.Repository.Release.GetAll(source.Owner, source.Name);
             
                 var releaseCandidates = releases.Select(ToUpdateReleaseCandidate).ToList();
                 var selectedRelease = UpdateReleaseSelector.SelectClientUpdate(
@@ -56,11 +61,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
                         selectedRelease.DisplayVersion,
                         selectedRelease.HtmlUrl,
                         selectedRelease.IsPrerelease,
-                        selectedRelease.TagName);
+                        selectedRelease.TagName,
+                        source.Repository);
                 }
                 else
                 {
-                    _logger.Warn($"No newer release available for current version: {currentRelease.DisplayVersion}");
+                    _logger.Warn($"No newer release available for current version: {currentRelease.DisplayVersion} (from {source.Repository})");
                 }
             }
             catch (Exception ex)
@@ -70,23 +76,34 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
 #endif
         }
 
-        public static void ShowUpdateAvailableDialog(string branch, string version, string url, bool beta, string releaseTag)
+        public static void ShowUpdateAvailableDialog(string branch, string version, string url, bool beta, string releaseTag,
+            string repository = null)
         {
-            _logger.Warn($"New {branch} version available on GitHub: {version}");
+            var source = ReleaseSource.Build.WithRepository(repository);
+            _logger.Warn($"New {branch} version available on GitHub: {version} (from {source.Repository})");
+
+            // Auto Update runs the installer it downloads as administrator: say where it comes from, and warn
+            // when that isn't the build's default.
+            var changedSource = !source.IsSameRepository(ReleaseSource.Build);
+            var from = changedSource
+                ? $"This update comes from github.com/{source.Repository}, which is not this build's default " +
+                  $"(github.com/{ReleaseSource.Build.Repository}). Auto Update downloads an installer from there " +
+                  "and runs it as administrator: only continue if you trust that repository."
+                : $"It comes from github.com/{source.Repository}.";
 
             var result = CustomMessageBox.ShowYesNoCancel(
-                $"New {branch} version {version} available!\n\nDo you want to auto update? \n\nYes - Launch Auto Update \n\nNo - Manual update - launches browser\n\nCancel - ignores the update",
+                $"New {branch} version {version} available!\n\n{from}\n\nDo you want to auto update? \n\nYes - Launch Auto Update \n\nNo - Manual update - launches browser\n\nCancel - ignores the update",
                 "Update available",
                 GetLocalizedDialogButtonText("Yes"),
                 GetLocalizedDialogButtonText("No"),
                 GetLocalizedDialogButtonText("Cancel"),
-                MessageBoxImage.Information);
+                changedSource ? MessageBoxImage.Warning : MessageBoxImage.Information);
 
             if (result == MessageBoxResult.Yes)
             {
                 try
                 {
-                    LaunchUpdater(beta, releaseTag);
+                    LaunchUpdater(beta, releaseTag, repository);
                 }
                 catch (Exception ex)
                 {
@@ -112,7 +129,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
             });
         }
 
-        private static void LaunchUpdater(bool beta, string releaseTag)
+        private static void LaunchUpdater(bool beta, string releaseTag, string repository)
         {
             var updaterPath = ResolveUpdaterPath();
             if (string.IsNullOrEmpty(updaterPath))
@@ -135,7 +152,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
                     Verb = "runas"
                 };
     
-                startInfo.Arguments = UpdaterArguments.Build(beta, releaseTag);
+                startInfo.Arguments = UpdaterArguments.Build(beta, releaseTag, repository);
               
                 try
                 {
@@ -155,7 +172,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
                     UseShellExecute = true,
                     WorkingDirectory = updaterDirectory,
                     FileName = updaterPath,
-                    Arguments = UpdaterArguments.Build(beta, releaseTag)
+                    Arguments = UpdaterArguments.Build(beta, releaseTag, repository)
                 };
 
                 Process.Start(startInfo);
