@@ -181,6 +181,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
 
         private readonly SyncedServerSettings _serverSettings = SyncedServerSettings.Instance;
         private readonly IL2RadioSyncManager _il2RadioSyncManager;
+        private LocalStatusServer _localStatusServer;
 
         public MainWindow()
         {
@@ -285,6 +286,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             _updateTimer.Start();
 
             _il2RadioSyncManager = new IL2RadioSyncManager();
+
+            StartLocalStatusServer();
 
             MessageHub.Instance.Subscribe<SRSAddressMessage>(AutoConnect);
 
@@ -1858,6 +1861,26 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             }
         }
 
+        private void StartLocalStatusServer()
+        {
+            var port = _globalSettings.GetNetworkSetting(GlobalSettingsKeys.LocalStatusApiPort);
+            if (port <= 0)
+            {
+                return;
+            }
+
+            var state = ClientStateSingleton.Instance;
+            _localStatusServer = new LocalStatusServer(port, () => LocalStatusSnapshot.Build(
+                state.IsConnected,
+                state.ShortGUID,
+                state.LastSeenName,
+                state.PlayerGameState,
+                state.RadioSendingState,
+                state.RadioReceivingState,
+                ConnectedClientsSingleton.Instance.Values));
+            _localStatusServer.Start();
+        }
+
         protected override void OnClosing(CancelEventArgs e)
         {
             _reconnectTimer?.Stop();
@@ -1865,6 +1888,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             RciControllerMode.ActiveChanged -= OnRciControllerModeChanged;
             MessageHub.Instance.ClearSubscriptions();
             _il2RadioSyncManager.Stop();
+            _localStatusServer?.Stop();
 
             var bounds = WindowState == WindowState.Normal && !IsSnapped() ? new Rect(Left, Top, Width, Height) : RestoreBounds;
 

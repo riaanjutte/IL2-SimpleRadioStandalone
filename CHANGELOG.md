@@ -4,8 +4,13 @@
 
 ### Added
 
+- Client: a local status API for overlays and other tools on the same PC. `GET http://127.0.0.1:4350/status` returns SRS's state as JSON: the connected players with their side and channels (and, for your own side, their callsign, aircraft and airfield from the Pilot Roster), your radios and what you are transmitting on, and who is heard on each radio. It is read-only and can't be reached from other computers, so a tool can read it without running as administrator. Change the port with `LocalStatusApiPort` in `global.cfg`, or set it to `0` to turn the API off. See [Local status API](https://srsforil2.com/contributing/local-status-api/).
 - Client: Settings › **Update source** names the GitHub repository the update check and the AutoUpdater use, as `owner/name`. **Default** goes back to the build's own. The client passes it to the AutoUpdater, which shows where it downloads from, and the settings say so when the source isn't the build's default. A build sets its default without code changes (`msbuild /p:SrsUpdateRepository=owner/name`), so a fork's release updates from the fork; upstream's builds keep upstream's repository.
 - Client and AutoUpdater: a build can carry a suffix (`/p:SrsBuildSuffix=name.1`), such as a fork's build number. `1.0.6.0-name.2` is a newer stable build of 1.0.6.0, not a beta; `1.0.7.0-beta.1-name.1` is still a beta. Release tags may have a prefix before the version (`client-v1.0.6.0`).
+
+### Changed
+
+- Client: when a voice transmission reaches SRS but plays on none of your radios, `clientlog.txt` now says so, with the sender, the frequency it was sent on and your radios' frequencies. Before, nothing was logged, so a player who couldn't hear one person had nothing to go on. Each player is logged at most once every 10 seconds.
 
 ## IL2-SRS 1.0.6.0-beta.1
 

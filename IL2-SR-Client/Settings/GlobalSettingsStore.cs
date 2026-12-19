@@ -57,6 +57,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         IL2IncomingUDP, //9084
         CommandListenerUDP, //=9040,
         OutgoingIL2UDPInfo, //7080
+        LocalStatusApiPort, // TCP, 127.0.0.1 only; 0 turns the local status API off
 
         AGC,
         AGCTarget,
@@ -447,6 +448,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             {GlobalSettingsKeys.IL2IncomingUDP.ToString(), "4322"},
             {GlobalSettingsKeys.CommandListenerUDP.ToString(), "4330"},
             {GlobalSettingsKeys.OutgoingIL2UDPInfo.ToString(), "4340"},
+            {GlobalSettingsKeys.LocalStatusApiPort.ToString(), "4350"},
 
 
             {GlobalSettingsKeys.AGC.ToString(), "true"},

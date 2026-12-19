@@ -72,7 +72,10 @@ export default defineConfig({
 				},
 				{
 					label: 'Contributing',
-					items: [{ label: 'Translations', slug: 'contributing/translations' }],
+					items: [
+						{ label: 'Translations', slug: 'contributing/translations' },
+						{ label: 'Local status API', slug: 'contributing/local-status-api' },
+					],
 				},
 			],
 		}),

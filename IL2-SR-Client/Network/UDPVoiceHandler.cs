@@ -460,6 +460,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
                                             ? udpVoicePacket.Guid
                                             : udpVoicePacket.OriginalClientGuid))
                                 {
+                                    LogUnplayedPacket(udpVoicePacket, "sender is muted");
                                     continue;
                                 }
 
@@ -523,6 +524,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
 
                                     // Sort receiving radios to play audio on correct one
                                     radioReceivingPriorities.Sort(SortRadioReceivingPriorities);
+
+                                    if (radioReceivingPriorities.Count == 0)
+                                    {
+                                        LogUnplayedPacket(udpVoicePacket, "no tuned radio matches");
+                                    }
 
                                     if (radioReceivingPriorities.Count > 0)
                                     {
@@ -653,6 +659,31 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
                    binding == InputBinding.Ptt3;
         }
 
+
+        // Sender GUID -> ticks of the last "not played" log line. Only the decode thread touches it.
+        private readonly Dictionary<string, long> _unplayedPacketLoggedAt = new Dictionary<string, long>();
+
+        // A voice packet that reaches this client but plays on no radio is otherwise dropped without a trace.
+        private void LogUnplayedPacket(UDPVoicePacket packet, string reason)
+        {
+            var sender = string.IsNullOrWhiteSpace(packet.OriginalClientGuid) ? packet.Guid : packet.OriginalClientGuid;
+            var now = DateTime.Now.Ticks;
+            if (_unplayedPacketLoggedAt.TryGetValue(sender, out var last) && now - last < TimeSpan.TicksPerSecond * 10)
+            {
+                return;
+            }
+
+            _unplayedPacketLoggedAt[sender] = now;
+
+            _clients.TryGetValue(sender, out var client);
+            var sent = string.Join(", ", packet.Frequencies.Select((freq, i) =>
+                $"{freq}/{(i < packet.Modulations.Length ? ((Modulation) packet.Modulations[i]).ToString() : "?")}"));
+            var mine = string.Join(", ", _clientStateSingleton.PlayerGameState.radios.Select((radio, i) =>
+                radio == null ? $"{i}:none" : $"{i}:{radio.freq}/{radio.modulation}"));
+
+            Logger.Info($"Voice packet not played ({reason}): from {client?.Name ?? "unknown client"} " +
+                        $"({sender}, coalition {client?.Coalition.ToString() ?? "?"}) on {sent}; my radios {mine}");
+        }
 
         private int SortRadioReceivingPriorities(RadioReceivingPriority x, RadioReceivingPriority y)
         {
