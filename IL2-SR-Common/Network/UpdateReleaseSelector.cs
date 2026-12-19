@@ -381,9 +381,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
             return string.Equals(NormalizeTag(left), NormalizeTag(right), StringComparison.OrdinalIgnoreCase);
         }
 
-        // A tag prefix before the version, such as "client-v1.0.6.0" or "web-v1.0.6.0". Releases without the
-        // client zip (a web server release) are skipped by their assets, not by the tag.
-        private static readonly Regex TagPrefix = new Regex(@"^[A-Za-z][A-Za-z0-9]*-(?=[vV]?[0-9])", RegexOptions.CultureInvariant);
+        // The client's tag prefix before the version: "client-v1.0.6.0". Another prefix, such as "web-v1.0.6.0",
+        // is not a client version, so a web server release is skipped by its tag as well as by its assets.
+        private static readonly Regex TagPrefix = new Regex(@"^client-(?=[vV]?[0-9])",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         private static string NormalizeTag(string tagName)
         {
@@ -414,6 +415,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
         /// Splits a release tag's suffix into upstream's prerelease part and a fork's build suffix. GitHub's
         /// prerelease flag says which kind a release is: a stable release's whole suffix is a build suffix
         /// ("1.0.6.0-asken.1"); a beta's last part is one only after a prerelease part ("1.0.7.0-beta.1-asken.1").
+        /// A suffix that isn't a word and a number ("1.0.6.0-hotfix") is no build suffix: it orders nothing.
         /// </summary>
         private static void SplitSuffix(string tagName, bool isPrerelease, out string prereleasePart, out string buildSuffix)
         {
@@ -428,7 +430,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 
             if (!isPrerelease)
             {
-                buildSuffix = suffix;
+                if (BuildSuffixPart.IsMatch(suffix))
+                {
+                    buildSuffix = suffix;
+                }
+
                 return;
             }
 

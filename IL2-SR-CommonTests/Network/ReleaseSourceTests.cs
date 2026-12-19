@@ -61,7 +61,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
             var build = ReleaseSource.FromValues(Fork, "asken.1");
 
             foreach (var value in new[] { null, "", "   ", "owner", "owner/", "/name", "a/b/c", "own er/name", "owner/na me",
-                         "-owner/name", "owner-/name", "own--er/name", "owner/..", "owner/.", "https://evil.example/owner/name",
+                         "-owner/name", "owner-/name", "-/name", "owner/..", "owner/.", "https://evil.example/owner/name",
                          "owner/name\"", "owner/name;rm" })
             {
                 Assert.AreEqual(Fork, build.WithRepository(value).Repository, "value: " + value);
@@ -78,7 +78,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
                 { "https://github.com/Asken/IL2-SimpleRadioStandalone", Fork },
                 { "https://github.com/Asken/IL2-SimpleRadioStandalone/", Fork },
                 { "github.com/Asken/IL2-SimpleRadioStandalone.git", Fork },
-                { "some-org/repo.name_2", "some-org/repo.name_2" }
+                { "some-org/repo.name_2", "some-org/repo.name_2" },
+                // Older GitHub accounts have two hyphens in a row.
+                { "own--er/name", "own--er/name" },
+                { "a/b", "a/b" }
             };
 
             foreach (var pair in cases)
@@ -100,6 +103,26 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
             Assert.IsNotNull(selected);
             Assert.AreEqual("client-v1.0.6.0-asken.2", selected.TagName);
             Assert.AreEqual("1.0.6.0-asken.2", selected.DisplayVersion);
+        }
+
+        [TestMethod]
+        public void OnlyTheClientPrefixMakesATagAClientRelease()
+        {
+            var current = UpdateReleaseSelector.CreateCurrentReleaseInfo("1.0.6.0", "1.0.6.0");
+            // A web server release that carries a client zip all the same: its tag keeps it out.
+            var releases = Releases(Stable("web-v1.0.7.0"));
+
+            Assert.IsNull(UpdateReleaseSelector.SelectClientUpdate(releases, current, false));
+            Assert.IsNull(UpdateReleaseSelector.SelectAutoUpdaterDownload(releases, current, false, null));
+        }
+
+        [TestMethod]
+        public void StableSuffixThatIsNoBuildSuffixOrdersNothing()
+        {
+            var current = UpdateReleaseSelector.CreateCurrentReleaseInfo("1.0.6.0", "1.0.6.0");
+            var releases = Releases(Stable("1.0.6.0-hotfix"));
+
+            Assert.IsNull(UpdateReleaseSelector.SelectClientUpdate(releases, current, false));
         }
 
         [TestMethod]

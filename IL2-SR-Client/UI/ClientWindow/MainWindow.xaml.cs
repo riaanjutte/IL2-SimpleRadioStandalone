@@ -2377,7 +2377,6 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             GlobalSettingsLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             AudioOptionsLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             RciControllerLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
-            UpdateSourceLabelColumn.Width = new GridLength(ClassicSettingsLabelShare, GridUnitType.Star);
             ControlsLayout.LayoutTransform = new ScaleTransform(ClassicControlsScale, ClassicControlsScale);
         }
 

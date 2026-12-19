@@ -47,6 +47,13 @@ namespace AutoUpdater
         public MainWindow()
         {
             InitializeComponent();
+            if (!ConfirmUpdateSource())
+            {
+                Environment.Exit(0);
+
+                return;
+            }
+
             QuitSimpleRadio();
             if (IsAnotherRunning())
             {
@@ -66,6 +73,34 @@ namespace AutoUpdater
                 ShowError();
             }
             
+        }
+
+        /// <summary>
+        /// Asks before updating from a repository that isn't the build's default. The installer the updater
+        /// downloads runs as administrator, and the repository comes from a setting any program can change, so the
+        /// question is asked here, in the updater itself, where a changed setting can't skip it.
+        /// </summary>
+        private static bool ConfirmUpdateSource()
+        {
+            var source = ReleaseSource.Build.WithRepository(
+                UpdaterArguments.Parse(Environment.GetCommandLineArgs()).Repository);
+            if (source.IsSameRepository(ReleaseSource.Build))
+            {
+                return true;
+            }
+
+            var answer = MessageBox.Show(
+                "This update comes from github.com/" + source.Repository + ", which is not this build's default " +
+                "(github.com/" + ReleaseSource.Build.Repository + ").\n\n" +
+                "The updater downloads an installer from there and runs it as administrator. " +
+                "Only continue if you trust that repository.\n\n" +
+                "Download and install from github.com/" + source.Repository + "?",
+                "SRS Auto Updater",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            return answer == MessageBoxResult.Yes;
         }
 
         private void QuitSimpleRadio()

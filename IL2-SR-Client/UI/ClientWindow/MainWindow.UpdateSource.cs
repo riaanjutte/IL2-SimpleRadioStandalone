@@ -6,8 +6,8 @@ using Ciribob.IL2.SimpleRadio.Standalone.Common.Network;
 namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
 {
     /// <summary>
-    /// The update source in the main window's settings: the GitHub repository the update check and the
-    /// AutoUpdater use. Empty means the build's default (<see cref="ReleaseSource.Build"/>).
+    /// The update source in Global Settings: the GitHub repository the update check and the AutoUpdater use.
+    /// Empty means the build's default (<see cref="ReleaseSource.Build"/>).
     /// </summary>
     public partial class MainWindow
     {
@@ -44,24 +44,21 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
         /// <param name="problem">A message about what was typed, or null to describe the source in use.</param>
         private void UpdateUpdateSourceStatus(string problem)
         {
-            if (problem != null)
-            {
-                UpdateSourceStatusText.Text = problem;
-                return;
-            }
-
             var stored = _globalSettings.GetClientSetting(GlobalSettingsKeys.UpdateRepository).RawValue;
             var source = ReleaseSource.Build.WithRepository(stored);
-            var text = LocalizationManager.Format("Updates come from {0}.", source.RepositoryUrl);
-            if (!source.IsSameRepository(ReleaseSource.Build))
-            {
-                // The AutoUpdater runs the installer it downloads from there: make a changed source obvious.
-                text += " " + LocalizationManager.Format(
-                    "This is not this build's default ({0}). Only use a repository you trust.",
-                    ReleaseSource.Build.Repository);
-            }
 
-            UpdateSourceStatusText.Text = text;
+            // The AutoUpdater runs the installer it downloads from the source as administrator: the warning
+            // stays for as long as the source in use isn't the build's default, whatever was just typed.
+            var changed = !source.IsSameRepository(ReleaseSource.Build);
+            UpdateSourceWarningText.Text = changed
+                ? LocalizationManager.Format(
+                    "This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust.",
+                    ReleaseSource.Build.Repository)
+                : string.Empty;
+            UpdateSourceWarning.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
+
+            UpdateSourceStatusText.Text = problem ??
+                                          LocalizationManager.Format("Updates come from {0}.", source.RepositoryUrl);
         }
     }
 }

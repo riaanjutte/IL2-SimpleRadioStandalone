@@ -7,9 +7,11 @@
     They are written as AssemblyMetadata into each assembly that imports this file and compiles
     Network\ReleaseSource.cs: IL2-SR-Common and the AutoUpdater, which compiles its own copy.
     A player can still choose another repository in the client.
+    The file is written on every build, without attributes when no property is set: a build after one that set
+    them then compiles again, instead of keeping an assembly with the earlier build's values.
   -->
-  <Target Name="SrsWriteReleaseSource" BeforeTargets="CoreCompile" Condition="'$(SrsUpdateRepository)' != '' Or '$(SrsBuildSuffix)' != ''">
-    <Error Condition="'$(SrsUpdateRepository)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SrsUpdateRepository)', '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/[A-Za-z0-9._-]{1,100}$'))" Text="SrsUpdateRepository must be owner/name as on GitHub, not '$(SrsUpdateRepository)'." />
+  <Target Name="SrsWriteReleaseSource" BeforeTargets="CoreCompile">
+    <Error Condition="'$(SrsUpdateRepository)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SrsUpdateRepository)', '^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9._-]{1,100}$'))" Text="SrsUpdateRepository must be owner/name as on GitHub, not '$(SrsUpdateRepository)'." />
     <Error Condition="'$(SrsBuildSuffix)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SrsBuildSuffix)', '^[a-z][a-z0-9]{0,19}\.[0-9]{1,6}$'))" Text="SrsBuildSuffix must be a lower-case word and a number, such as asken.1, not '$(SrsBuildSuffix)'." />
     <PropertyGroup>
       <SrsReleaseSourceFile>$(IntermediateOutputPath)SrsReleaseSource.g.cs</SrsReleaseSourceFile>

@@ -79,15 +79,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
         public static void ShowUpdateAvailableDialog(string branch, string version, string url, bool beta, string releaseTag,
             string repository = null)
         {
-            _logger.Warn($"New {branch} version available on GitHub: {version} (from {repository ?? ReleaseSource.Build.Repository})");
+            var source = ReleaseSource.Build.WithRepository(repository);
+            _logger.Warn($"New {branch} version available on GitHub: {version} (from {source.Repository})");
+
+            // Auto Update runs the installer it downloads as administrator: say where it comes from, and warn
+            // when that isn't the build's default.
+            var changedSource = !source.IsSameRepository(ReleaseSource.Build);
+            var from = changedSource
+                ? $"This update comes from github.com/{source.Repository}, which is not this build's default " +
+                  $"(github.com/{ReleaseSource.Build.Repository}). Auto Update downloads an installer from there " +
+                  "and runs it as administrator: only continue if you trust that repository."
+                : $"It comes from github.com/{source.Repository}.";
 
             var result = CustomMessageBox.ShowYesNoCancel(
-                $"New {branch} version {version} available!\n\nDo you want to auto update? \n\nYes - Launch Auto Update \n\nNo - Manual update - launches browser\n\nCancel - ignores the update",
+                $"New {branch} version {version} available!\n\n{from}\n\nDo you want to auto update? \n\nYes - Launch Auto Update \n\nNo - Manual update - launches browser\n\nCancel - ignores the update",
                 "Update available",
                 GetLocalizedDialogButtonText("Yes"),
                 GetLocalizedDialogButtonText("No"),
                 GetLocalizedDialogButtonText("Cancel"),
-                MessageBoxImage.Information);
+                changedSource ? MessageBoxImage.Warning : MessageBoxImage.Information);
 
             if (result == MessageBoxResult.Yes)
             {

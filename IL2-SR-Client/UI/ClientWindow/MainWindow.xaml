@@ -832,7 +832,11 @@
                                 <RowDefinition />
                                 <RowDefinition />
                                 <RowDefinition />
-                            </Grid.RowDefinitions>
+                            <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                                </Grid.RowDefinitions>
 
                             <Label Grid.Row="0"
                                Grid.Column="0"
@@ -1106,37 +1110,22 @@
                                         ValueChanged="WeatheringOpacitySlider_ValueChanged" />
                             </Grid>
 
-                        </Grid>
-
-                    </GroupBox>
-                    <GroupBox x:Name="UpdateSourceGroup" Header="Update source">
-                        <Grid HorizontalAlignment="Center">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition x:Name="UpdateSourceLabelColumn" Width="Auto" MaxWidth="390" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition />
-                                <RowDefinition />
-                                <RowDefinition />
-                            </Grid.RowDefinitions>
-
-                            <Label Grid.Row="0"
+                            <!-- The update source: the repository gets the whole value column; the buttons sit under it. -->
+                            <Label Grid.Row="18"
                                    Grid.Column="0"
                                    HorizontalContentAlignment="Center"
                                    VerticalContentAlignment="Center"
-                                   Content="Update from GitHub" />
+                                   Content="Update source" />
 
-                            <!-- The repository gets the whole value column; the buttons sit under it. -->
                             <TextBox x:Name="UpdateRepositoryBox"
-                                     Grid.Row="0"
+                                     Grid.Row="18"
                                      Grid.Column="1"
                                      Margin="0,4,0,0"
                                      VerticalContentAlignment="Center"
                                      MaxLines="1"
                                      ToolTip="The GitHub repository updates come from, as owner/name." />
 
-                            <StackPanel Grid.Row="1"
+                            <StackPanel Grid.Row="19"
                                         Grid.Column="1"
                                         Margin="0,6,0,0"
                                         HorizontalAlignment="Right"
@@ -1155,7 +1144,7 @@
                             </StackPanel>
 
                             <TextBlock x:Name="UpdateSourceStatusText"
-                                       Grid.Row="2"
+                                       Grid.Row="20"
                                        Grid.ColumnSpan="2"
                                        MaxWidth="560"
                                        Margin="0,4,0,6"
@@ -1163,7 +1152,26 @@
                                        Foreground="{DynamicResource MilTextSecondaryBrush}"
                                        TextAlignment="Center"
                                        TextWrapping="Wrap" />
+
+                            <!-- Shown when updates don't come from the build's default: the installer runs as administrator. -->
+                            <Border x:Name="UpdateSourceWarning"
+                                    Grid.Row="21"
+                                    Grid.ColumnSpan="2"
+                                    MaxWidth="560"
+                                    Margin="0,0,0,6"
+                                    Padding="8,4"
+                                    HorizontalAlignment="Center"
+                                    Background="{DynamicResource MilStatusErrorBackgroundBrush}"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="UpdateSourceWarningText"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource MilStatusErrorTextBrush}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
                         </Grid>
+
                     </GroupBox>
                     <GroupBox x:Name="RciControllerGroup" Header="RCI Controller">
                         <Grid HorizontalAlignment="Center">

@@ -22,9 +22,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
         public const string RepositoryMetadataKey = "SrsUpdateRepository";
         public const string BuildSuffixMetadataKey = "SrsBuildSuffix";
 
-        // GitHub's own rules: an owner is letters, digits and single hyphens; a repository adds '.' and '_'.
+        // GitHub's own rules: an owner is letters, digits and hyphens, not at either end (older accounts have
+        // two hyphens in a row); a repository adds '.' and '_'.
         private static readonly Regex RepositoryPattern = new Regex(
-            @"^(?<owner>[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})/(?<name>[A-Za-z0-9._-]{1,100})$",
+            @"^(?<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)/(?<name>[A-Za-z0-9._-]{1,100})$",
             RegexOptions.CultureInvariant);
 
         // A build suffix is a lower-case word and a number: "asken.1".
