@@ -151,9 +151,18 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Input
         }
 
         [TestMethod]
-        public void VolumeAxesHaveNoModifierAndAreNotButtonControls()
+        public void RadioEffectStrengthHasAnAxisBindingThatIsNotAVolume()
         {
-            foreach (var binding in VolumeAxis.Bindings)
+            Assert.IsTrue(VolumeAxis.IsAxisBinding(InputBinding.RadioEffectStrengthAxis));
+            Assert.IsFalse(VolumeAxis.IsVolumeAxisBinding(InputBinding.RadioEffectStrengthAxis));
+            Assert.IsTrue(VolumeAxis.IsAxisBinding(InputBinding.IntercomVolumeAxis));
+            Assert.IsFalse(VolumeAxis.IsAxisBinding(InputBinding.RadioEffectStrengthUp));
+        }
+
+        [TestMethod]
+        public void AxesHaveNoModifierAndAreNotButtonControls()
+        {
+            foreach (var binding in VolumeAxis.AllBindings)
             {
                 Assert.IsFalse(Enum.IsDefined(typeof(InputBinding), (int)binding + 100), binding.ToString());
                 Assert.IsFalse(InputDeviceManager.IsRadioControlBinding(binding), binding.ToString());

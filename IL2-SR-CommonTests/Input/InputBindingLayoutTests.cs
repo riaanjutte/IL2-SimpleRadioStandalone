@@ -74,6 +74,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Input
         }
 
         [TestMethod]
+        public void RadioEffectBindingsAreInsideScannedInputRangeAndHaveModifiers()
+        {
+            Assert.IsTrue(InputBinding.ToggleRadioEffect > InputBinding.IntercomVolumeDown);
+            Assert.IsTrue(InputBinding.RadioEffectStrengthDown < InputBinding.ModifierIntercom);
+            Assert.IsTrue(InputBinding.RadioEffectStrengthAxis < InputBinding.ModifierIntercom);
+            Assert.AreEqual((int)InputBinding.ToggleRadioEffect + 100, (int)InputBinding.ModifierToggleRadioEffect);
+            Assert.AreEqual((int)InputBinding.RadioEffectStrengthUp + 100, (int)InputBinding.ModifierRadioEffectStrengthUp);
+            Assert.AreEqual((int)InputBinding.RadioEffectStrengthDown + 100, (int)InputBinding.ModifierRadioEffectStrengthDown);
+        }
+
+        [TestMethod]
+        public void RadioEffectBindingsReachRadioControlDispatcher()
+        {
+            Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.ToggleRadioEffect));
+            Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.RadioEffectStrengthUp));
+            Assert.IsTrue(InputDeviceManager.IsRadioControlBinding(InputBinding.RadioEffectStrengthDown));
+        }
+
+        [TestMethod]
         public void RestartSrsBindingIsInsideScannedInputRange()
         {
             Assert.IsTrue(InputBinding.RestartSrs >= InputBinding.Intercom);

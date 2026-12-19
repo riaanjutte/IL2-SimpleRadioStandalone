@@ -275,6 +275,17 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         IntercomVolumeDown = 156,
         ModifierIntercomVolumeDown = 256,
 
+        ToggleRadioEffect = 157,
+        ModifierToggleRadioEffect = 257,
+
+        RadioEffectStrengthUp = 158,
+        ModifierRadioEffectStrengthUp = 258,
+
+        RadioEffectStrengthDown = 159,
+        ModifierRadioEffectStrengthDown = 259,
+
+        RadioEffectStrengthAxis = 160,
+
     }
 
 

@@ -1053,4 +1053,19 @@
   <data name="Unmute player" xml:space="preserve">
     <value>Включить звук игрока</value>
   </data>
+  <data name="Radio Voice Effect Strength" xml:space="preserve">
+    <value>Сила эффекта радиоголоса</value>
+  </data>
+  <data name="Radio Voice Effect On / Off" xml:space="preserve">
+    <value>Эффект радиоголоса вкл. / выкл.</value>
+  </data>
+  <data name="Radio Voice Effect Stronger" xml:space="preserve">
+    <value>Эффект радиоголоса сильнее</value>
+  </data>
+  <data name="Radio Voice Effect Weaker" xml:space="preserve">
+    <value>Эффект радиоголоса слабее</value>
+  </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Сила эффекта радиоголоса (ось)</value>
+  </data>
 </root>

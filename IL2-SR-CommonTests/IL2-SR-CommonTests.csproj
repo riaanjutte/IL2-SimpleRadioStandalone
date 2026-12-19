@@ -80,6 +80,7 @@
   <ItemGroup>
     <Compile Include="Audio\AudioProviderBalanceTests.cs" />
     <Compile Include="Audio\RadioCollisionEffectProcessorTests.cs" />
+    <Compile Include="Audio\RadioEffectStrengthTests.cs" />
     <Compile Include="Audio\EventDrivenResamplerTests.cs" />
     <Compile Include="DCSState\PlayerGameStateTests.cs" />
     <Compile Include="Helpers\AirfieldCodeLookupTests.cs" />

@@ -1053,4 +1053,19 @@ Allega questo ZIP all'issue GitHub aperta nel browser.</value>
   <data name="Unmute player" xml:space="preserve">
     <value>Riattiva audio giocatore</value>
   </data>
+  <data name="Radio Voice Effect Strength" xml:space="preserve">
+    <value>Intensità dell'effetto voce radio</value>
+  </data>
+  <data name="Radio Voice Effect On / Off" xml:space="preserve">
+    <value>Effetto voce radio attivo / disattivo</value>
+  </data>
+  <data name="Radio Voice Effect Stronger" xml:space="preserve">
+    <value>Effetto voce radio più forte</value>
+  </data>
+  <data name="Radio Voice Effect Weaker" xml:space="preserve">
+    <value>Effetto voce radio più debole</value>
+  </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Intensità dell'effetto voce radio (asse)</value>
+  </data>
 </root>

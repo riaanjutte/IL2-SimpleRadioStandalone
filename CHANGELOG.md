@@ -5,6 +5,9 @@
 ### Added
 
 - Client: a local status API for overlays and other tools on the same PC. `GET http://127.0.0.1:4350/status` returns SRS's state as JSON: the connected players with their side and channels (and, for your own side, their callsign, aircraft and airfield from the Pilot Roster), your radios and what you are transmitting on, and who is heard on each radio. It is read-only and can't be reached from other computers, so a tool can read it without running as administrator. Change the port with `LocalStatusApiPort` in `global.cfg`, or set it to `0` to turn the API off. See [Local status API](https://srsforil2.com/contributing/local-status-api/).
+- Client: Profile Settings has **Radio Voice Effect Strength**, from 10% to 100%, under the radio voice effect and clipping switches. Lower settings mix the radio sound with the clean voice and clip loud speakers less, so you can still tell SRS apart from Discord without anyone coming through unreadable. 100% is the effect as before and is the default. The microphone preview uses the same strength.
+- Client: Controls has **Radio Voice Effect On / Off**, **Radio Voice Effect Stronger** and **Radio Voice Effect Weaker**. On / Off switches the effect without changing its strength, so it comes back at the level you chose; Stronger and Weaker move the strength by 10%. With text to speech on, SRS says the new setting, for example "Radio effect 60 percent". The Profile Settings switch and slider follow the key presses.
+- Client: Controls has **Radio Voice Effect Strength (Axis)**, for a joystick axis or slider. The full travel covers 10% to 100% in 10% steps, and **Invert axis** swaps the ends. It works like the volume axes: the setting changes only when the axis moves, so the Settings slider and the Stronger / Weaker keys still work in between. If the effect is switched off when you move the axis, text to speech says so and gives the new strength once the axis stops.
 
 ### Changed
 
