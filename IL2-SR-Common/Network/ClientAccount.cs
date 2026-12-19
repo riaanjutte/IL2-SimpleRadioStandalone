@@ -7,7 +7,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 {
     /// <summary>
     /// What a server vouches for about a client: the roles of the credential it connected with that the server shows
-    /// to everyone, such as an RCI controller's codename and coalition. Only a server sets it; a server overwrites
+    /// to everyone, such as an RCI controller's codename and coalition. Only a server sets it; both servers drop
     /// whatever a client sends in it, and an older server never sends it. Null for a client without one.
     /// </summary>
     public class ClientAccount

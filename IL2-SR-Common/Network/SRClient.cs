@@ -51,7 +51,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
 
         /// <summary>
         /// The roles the server shows for this client (see <see cref="ClientAccount"/>). Set by servers only: a
-        /// server overwrites whatever a client sends here. Left out of the JSON when null.
+        /// server drops whatever a client sends here (<see cref="ClientAccount.RemoveClaims"/>). Left out of the JSON when null.
         /// </summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public ClientAccount Account
