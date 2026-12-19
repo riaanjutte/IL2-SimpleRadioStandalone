@@ -344,6 +344,42 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             Assert.Contains(typeList.EnumerateArray(), t => t.GetProperty("type").GetString() == "radio.frequency_changed");
         }
 
+        [Fact]
+        public async Task AnAccountAClientSendsIsNotPassedOnToOtherClients()
+        {
+            var token = TestContext.Current.CancellationToken;
+            const string claimantGuid = "EndToEndClaimantGuid01";
+
+            // A client claims a role itself: only a server sets an account, so the server drops it.
+            using var claimant = new TcpClient();
+            await claimant.ConnectAsync(IPAddress.Loopback, _srsPort, token);
+            var claimantReader = new StreamReader(claimant.GetStream(), Encoding.UTF8);
+            await SendAsync(claimant.GetStream(), "{\"ServerType\":\"IL2-SRS\",\"Version\":\"1.0.4.12\",\"MsgType\":2," +
+                                                  "\"Client\":{\"ClientGuid\":\"" + claimantGuid + "\",\"Name\":\"Claimant\",\"Coalition\":1," +
+                                                  "\"Account\":{\"Roles\":[{\"Id\":\"rci\",\"Fields\":{\"codename\":\"FAKE\",\"coalition\":\"1\"}}]}}}", token);
+            var ownSync = await ReadMessageAsync(claimantReader, token);
+            Assert.Equal(2, ownSync.GetProperty("MsgType").GetInt32());
+            AssertListedWithoutAccount(ownSync, claimantGuid);
+
+            // A client that connects afterwards gets the first one in its SYNC reply, without the account.
+            using var later = new TcpClient();
+            await later.ConnectAsync(IPAddress.Loopback, _srsPort, token);
+            var laterReader = new StreamReader(later.GetStream(), Encoding.UTF8);
+            await SendAsync(later.GetStream(), "{\"ServerType\":\"IL2-SRS\",\"Version\":\"1.0.4.12\",\"MsgType\":2," +
+                                               "\"Client\":{\"ClientGuid\":\"EndToEndClaimantGuid02\",\"Name\":\"Later\",\"Coalition\":1}}", token);
+            var laterSync = await ReadMessageAsync(laterReader, token);
+            Assert.Equal(2, laterSync.GetProperty("MsgType").GetInt32());
+            AssertListedWithoutAccount(laterSync, claimantGuid);
+            Assert.DoesNotContain("FAKE", laterSync.GetRawText(), StringComparison.Ordinal);
+        }
+
+        private static void AssertListedWithoutAccount(JsonElement sync, string clientGuid)
+        {
+            var listed = Assert.Single(sync.GetProperty("Clients").EnumerateArray(),
+                client => client.GetProperty("ClientGuid").GetString() == clientGuid);
+            Assert.False(listed.TryGetProperty("Account", out _));
+        }
+
         internal static HttpRequestMessage Authorized(HttpMethod method, string path, string key)
         {
             var request = new HttpRequestMessage(method, path);
