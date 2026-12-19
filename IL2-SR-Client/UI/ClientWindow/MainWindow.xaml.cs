@@ -3510,7 +3510,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             _globalSettings.ProfileSettingsStore.SetClientSetting(ProfileSettingsKeys.EnableTextToSpeech, (bool)EnableTextToSpeech.IsChecked);
         }
 
-        /// <summary>The radio voice effect toggle and strength, also refreshed when a key binding changes them.</summary>
+        /// <summary>The radio voice effect toggle and strength, also refreshed when a key binding or axis changes them.</summary>
         private void ReloadRadioEffectSettings()
         {
             RadioSoundEffects.IsChecked = _globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
@@ -3525,7 +3525,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
 
         private void OnRadioEffectSettingsChanged(RadioEffectSettingsChangedMessage message)
         {
-            // Key bindings are read off the UI thread
+            // Key bindings and axes are read off the UI thread
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 ReloadRadioEffectSettings();

@@ -13,6 +13,8 @@ Also check that another voice application is not monitoring the same microphone.
 
 SRS applies radio effects to received voice. Confirm the selected output device and speaker boost, then compare normal Windows audio through the same headset.
 
+If some players are hard to understand through the radio effect, lower **Radio Voice Effect Strength** in Profile Settings rather than switching the effect off. Lower settings mix in more of the clean voice and clip loud speakers less. You can also bind keys or an axis to it in the Controls tab.
+
 Use moderate speaker boost. Very high boost can make clipping and radio effects harsher and can make other Windows sounds excessively loud.
 
 ## Microphone is not detected
