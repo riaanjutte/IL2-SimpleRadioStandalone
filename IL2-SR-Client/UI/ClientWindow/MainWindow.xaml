@@ -1437,7 +1437,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Label Grid.Column="0" FontSize="12" Content="10%" HorizontalAlignment="Left" />
-                                    <Label Grid.Column="1" FontSize="12" Content="55%" HorizontalAlignment="Center" />
+                                    <Label Grid.Column="1" FontSize="12" Content="50%" HorizontalAlignment="Center" />
                                     <Label Grid.Column="2" FontSize="12" Content="100%" HorizontalAlignment="Right" />
                                 </Grid>
                             </StackPanel>

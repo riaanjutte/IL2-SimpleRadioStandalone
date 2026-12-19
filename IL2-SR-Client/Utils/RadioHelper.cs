@@ -25,11 +25,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         private const float MaximumMutedVolume = 0.50f;
         private const float DefaultMutedVolume = 0.25f;
         private const float VolumeStep = 0.05f;
+        internal const int RadioEffectAxisAnnouncementDelayMs = 600;
         private static readonly HashSet<int> MutedRadios = new HashSet<int>();
         private static readonly object MutedRadiosLock = new object();
-        private static bool _microphoneMuted;
-        internal const int RadioEffectAxisAnnouncementDelayMs = 600;
         private static readonly Timer RadioEffectAxisAnnouncement = new Timer(_ => AnnounceRadioEffectStrengthWhileOff());
+        private static bool _microphoneMuted;
      
         public static bool SelectRadio(int radioId, bool tts = true)
         {

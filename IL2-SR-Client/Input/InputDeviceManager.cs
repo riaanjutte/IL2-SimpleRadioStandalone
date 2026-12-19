@@ -85,7 +85,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         private bool _clientListTogglePressed;
 
         // Volume axis state (PTT thread only, so unlocked).
-        private readonly Dictionary<InputBinding, float> _lastAxisVolumes = new Dictionary<InputBinding, float>();
+        private readonly Dictionary<InputBinding, float> _lastAxisPositions = new Dictionary<InputBinding, float>();
         private readonly AxisReportWatch<Device> _axisReportWatch = new AxisReportWatch<Device>();
 
         private Settings.GlobalSettingsStore _globalSettings = Settings.GlobalSettingsStore.Instance;
@@ -917,7 +917,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                         }
                     }
 
-                    PollVolumeAxes(deviceStateCache);
+                    PollAxes(deviceStateCache);
                     }
                     catch (Exception ex)
                     {
@@ -1062,7 +1062,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             }
         }
 
-        private void PollVolumeAxes(Dictionary<Guid, object> deviceStateCache)
+        private void PollAxes(Dictionary<Guid, object> deviceStateCache)
         {
             var currentInputProfile = _globalSettings.ProfileSettingsStore.GetCurrentInputProfile();
 
@@ -1071,26 +1071,26 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                 InputDevice axisBinding;
                 if (!currentInputProfile.TryGetValue(binding, out axisBinding) || axisBinding == null)
                 {
-                    _lastAxisVolumes.Remove(binding);
+                    _lastAxisPositions.Remove(binding);
                     continue;
                 }
 
-                float volume;
-                if (!TryGetAxisVolume(axisBinding, deviceStateCache, out volume))
+                float position;
+                if (!TryGetAxisPosition(axisBinding, deviceStateCache, out position))
                 {
                     continue;
                 }
 
                 // Applied only on movement, so the overlay and Settings sliders still work in between.
-                float lastVolume;
-                if (_lastAxisVolumes.TryGetValue(binding, out lastVolume) && !VolumeAxis.HasMoved(lastVolume, volume))
+                float lastPosition;
+                if (_lastAxisPositions.TryGetValue(binding, out lastPosition) && !VolumeAxis.HasMoved(lastPosition, position))
                 {
                     continue;
                 }
 
-                if (ApplyAxis(binding, volume))
+                if (ApplyAxis(binding, position))
                 {
-                    _lastAxisVolumes[binding] = volume;
+                    _lastAxisPositions[binding] = position;
                 }
             }
         }
@@ -1108,9 +1108,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             return RadioHelper.SetRadioVolume(position, VolumeAxis.GetRadioId(binding));
         }
 
-        private bool TryGetAxisVolume(InputDevice axisBinding, Dictionary<Guid, object> deviceStateCache, out float volume)
+        private bool TryGetAxisPosition(InputDevice axisBinding, Dictionary<Guid, object> deviceStateCache, out float position)
         {
-            volume = 0;
+            position = 0;
 
             Guid instanceGuid;
             Device device;
@@ -1141,14 +1141,14 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                     return false;
                 }
 
-                volume = VolumeAxis.ToVolume(VolumeAxis.ReadAxis(state, axisBinding.Button),
+                position = VolumeAxis.ToVolume(VolumeAxis.ReadAxis(state, axisBinding.Button),
                     VolumeAxis.IsInverted(axisBinding));
                 return true;
             }
             catch (Exception e)
             {
                 Logger.Error(e, $"Failed to get current state of input device {GetDeviceName(device)} " +
-                    $"(ID: {GetProductGuid(device)}) while reading a volume axis. Removing device and waiting for automatic rediscovery.");
+                    $"(ID: {GetProductGuid(device)}) while reading an axis. Removing device and waiting for automatic rediscovery.");
 
                 RemoveInputDevice(instanceGuid, device);
                 RequestDeviceReconnect();
