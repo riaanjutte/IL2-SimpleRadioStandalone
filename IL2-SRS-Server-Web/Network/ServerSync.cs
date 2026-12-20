@@ -33,6 +33,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private bool? _lastBroadcastPilotRosterAvailability;
         private Timer _callsignRefreshTimer;
 
+        /// <summary>A client guid is 22 characters, as voice packets carry it; a longer one is refused.</summary>
+        internal const int MaxClientGuidLength = 22;
+
+        /// <summary>A longer client name is cut to this many characters before it is used or sent on.</summary>
+        internal const int MaxClientNameLength = 128;
+
 
         public ServerSync(ConcurrentDictionary<string, SRClient> connectedClients, BanStore banList,
             ServerEvents events, int port) : base(IPAddress.Any, port)
@@ -131,6 +137,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                 // Only a server sets an account: drop what a client sent before the client is stored or relayed.
                 ClientAccount.RemoveClaims(message);
+                // Every client is sent every other client's name: one client can't make that arbitrarily large.
+                if (message.Client.Name != null && message.Client.Name.Length > MaxClientNameLength)
+                {
+                    message.Client.Name = message.Client.Name.Substring(0, MaxClientNameLength);
+                }
 
                 // A connection speaks only for the guid it registered; anything about another client is dropped.
                 if (state.SRSGuid != null &&
@@ -206,6 +217,14 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             if (string.IsNullOrEmpty(srClient.ClientGuid))
             {
                 Logger.Warn($"Ignoring {message.MsgType} message without a client guid from {state.RemoteAddress}");
+                return false;
+            }
+
+            if (srClient.ClientGuid.Length > MaxClientGuidLength)
+            {
+                Logger.Warn($"Disconnecting {state.RemoteAddress}: its client guid has {srClient.ClientGuid.Length} characters");
+                _events.PublishConnectionRejected(state.RemoteAddress?.ToString(), "client id too long");
+                state.Disconnect();
                 return false;
             }
 
