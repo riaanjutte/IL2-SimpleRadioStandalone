@@ -249,7 +249,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                                 try
                                 {
                                     //decode
-                                    var udpVoicePacket = UDPVoicePacket.DecodeVoicePacket(udpPacket.RawBytes);
+                                    var udpVoicePacket = SetSpeaker(udpPacket.RawBytes)
+                                        ? UDPVoicePacket.DecodeVoicePacket(udpPacket.RawBytes)
+                                        : null;
 
                                     if (udpVoicePacket != null)
                                         //magical ping ignore message 4 - its an empty voip packet to intialise VoIP if
@@ -329,6 +331,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                 {
                     Logger.Info("Error processing Sending Queue UDP Packet: " + ex.Message);
                 }
+        }
+
+        /// <summary>
+        /// Names the sender as the speaker of a voice packet: receivers show, and mute, the client in the
+        /// transmission guid, which is only checked here by being overwritten with the guid the packet was
+        /// accepted for. Nothing relays another client's voice, so the two are always the same. False for a
+        /// packet too short to be voice.
+        /// </summary>
+        internal static bool SetSpeaker(byte[] rawPacket)
+        {
+            if (rawPacket == null ||
+                rawPacket.Length < UDPVoicePacket.PacketHeaderLength + UDPVoicePacket.FixedPacketLength)
+            {
+                return false;
+            }
+
+            Buffer.BlockCopy(rawPacket, rawPacket.Length - UDPVoicePacket.GuidLength, rawPacket,
+                rawPacket.Length - 2 * UDPVoicePacket.GuidLength, UDPVoicePacket.GuidLength);
+            return true;
         }
 
         private RadioCollisionResult ApplyRadioCollisionState(UDPVoicePacket voicePacket, byte[] rawPacket,

@@ -209,6 +209,34 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             Assert.Equal(PilotGuid, (await ReceiveVoice(listenerVoice)).Guid);
         }
 
+        [Fact]
+        public async Task VoiceIsAlwaysHeardAsTheClientThatSentIt()
+        {
+            using var speaker = await Connect(PilotGuid, "Speaker", 1);
+            using var listener = await Connect(OtherGuid, "Listener", 1);
+            using var bystander = await Connect(WatcherGuid, "Bystander", 1);
+            using var listenerVoice = await OpenVoice(OtherGuid);
+            await listener.Send(RadioUpdate(OtherGuid, "Listener", 1, TunedState));
+            await WaitFor(() => Client(OtherGuid).GameState != null);
+
+            // The speaker names another client as the one speaking.
+            await SendVoice(PilotGuid, WatcherGuid);
+
+            var heard = await ReceiveVoice(listenerVoice);
+            Assert.Equal(PilotGuid, heard.Guid);
+            Assert.Equal(PilotGuid, heard.OriginalClientGuid);
+
+            // Something too short to be voice, ending in the speaker's guid, is dropped.
+            using (var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
+            {
+                await udp.SendAsync(Encoding.ASCII.GetBytes("x" + PilotGuid), new IPEndPoint(IPAddress.Loopback, _srsPort),
+                    TestContext.Current.CancellationToken);
+            }
+
+            await SendVoice(PilotGuid, PilotGuid);
+            Assert.Equal(PilotGuid, (await ReceiveVoice(listenerVoice)).OriginalClientGuid);
+        }
+
         private SRClient Client(string guid) => State.GetClients().SingleOrDefault(c => c.ClientGuid == guid);
 
         private static string Sync(string guid, string name, int coalition) =>
