@@ -143,6 +143,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                     message.Client.Name = message.Client.Name.Substring(0, MaxClientNameLength);
                 }
 
+                // The voice router reads every client's radios for every packet: a state without them hears nothing.
+                if (message.Client.GameState != null && message.Client.GameState.radios == null)
+                {
+                    message.Client.GameState.radios = Array.Empty<RadioInformation>();
+                }
+
                 // A connection speaks only for the guid it registered; anything about another client is dropped.
                 if (state.SRSGuid != null &&
                     !string.Equals(message.Client.ClientGuid, state.SRSGuid, StringComparison.Ordinal))
@@ -510,9 +516,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private string PrettyPrint(RadioInformation[] radios)
         {
             StringBuilder sb = new StringBuilder();
-            foreach(var radio in radios)
+            foreach(var radio in radios ?? Array.Empty<RadioInformation>())
             {
-                sb.Append($"CH-{radio.channel} ({radio.freq}) ");
+                if (radio != null)
+                {
+                    sb.Append($"CH-{radio.channel} ({radio.freq}) ");
+                }
             }
             return sb.ToString(); 
         }

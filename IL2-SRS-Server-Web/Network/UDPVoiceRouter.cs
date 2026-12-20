@@ -411,21 +411,29 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                             if (radioInfo != null)
                             {
-                                for (int i = 0; i < udpVoice.Frequencies.Length; i++)
+                                // One receiver's state can't stop the packet reaching the others.
+                                try
                                 {
-                                    RadioReceivingState radioReceivingState = null;
-                                    var receivingRadio = radioInfo.CanHearTransmission(udpVoice.Frequencies[i],
-                                        (RadioInformation.Modulation)udpVoice.Modulations[i],
-                                        senderUnitId,
-                                        senderVehicleId,
-                                        _emptyBlockedRadios,
-                                        out radioReceivingState);
-
-                                    //only send if we can hear!
-                                    if (receivingRadio != null)
+                                    for (int i = 0; i < udpVoice.Frequencies.Length; i++)
                                     {
-                                        outgoingList.Add(ip);
+                                        RadioReceivingState radioReceivingState = null;
+                                        var receivingRadio = radioInfo.CanHearTransmission(udpVoice.Frequencies[i],
+                                            (RadioInformation.Modulation)udpVoice.Modulations[i],
+                                            senderUnitId,
+                                            senderVehicleId,
+                                            _emptyBlockedRadios,
+                                            out radioReceivingState);
+
+                                        //only send if we can hear!
+                                        if (receivingRadio != null)
+                                        {
+                                            outgoingList.Add(ip);
+                                        }
                                     }
+                                }
+                                catch (Exception)
+                                {
+                                    //dont log, slows down too much...
                                 }
                             }
                         }

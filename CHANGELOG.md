@@ -19,6 +19,7 @@
 - Client: a controls profile that can't be read is now kept as a `.cfg.bak` file and SRS tells you about it. Before, it was replaced with an empty one without a word.
 - Web server: a client can only change itself. Before, any connection could rename another client or change its coalition or radios by naming its id, and anyone could send or receive voice as another client from anywhere. Now updates for another client's id are dropped, an id that is already connected is refused from another address, and voice and UDP pings for an id are only accepted from the address of the client that connected with it. A client that reconnects from the same address takes its id over and the old connection is closed. Banned addresses are kept off voice too.
 - Web server: a connection that sends more than 64 KB without finishing a message is closed. Before, the server kept everything it was sent until a line ended, so anyone who could reach the SRS port could use up its memory without ever registering. A client id longer than 22 characters is refused, and a name longer than 128 characters is cut.
+- Web server: one client can no longer silence voice for everyone. A client whose radio state had no radios made the server fail on every voice packet it routed, without logging anything, so nobody heard anyone until that client left.
 
 ## IL2-SRS 1.0.6.0-beta.1
 
