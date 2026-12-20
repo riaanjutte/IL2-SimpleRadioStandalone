@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Ciribob.IL2.SimpleRadio.Standalone.Common.Setting;
 using Ciribob.IL2.SimpleRadio.Standalone.Server.Data;
 using Ciribob.IL2.SimpleRadio.Standalone.Server.Hosting;
+using Ciribob.IL2.SimpleRadio.Standalone.Server.Plugins;
 using Microsoft.Extensions.Configuration;
 using NLog;
 
@@ -80,7 +82,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Settings
                 return $"{key} is set by {OverridePrefix}{key} and cannot be changed here.";
             }
 
-            var error = definition.Normalize(value, out var normalized);
+            var error = definition.Normalize(value, out var normalized) ?? CheckFilePath(key, normalized);
             if (error != null)
             {
                 return error;
@@ -99,6 +101,61 @@ ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.up
                 command.ExecuteNonQuery();
 
                 _values[key.ToString()] = new SettingValue(normalized, SettingSource.Database);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Checks a file path set in the admin UI or by the API; returns an error message or null. The server
+        /// writes the export file and reads the roster file with its own rights (a Windows service runs as
+        /// SYSTEM), so someone who can change settings, an API key with the write scope for example, could
+        /// otherwise have it overwrite any file or open any path. Such a path stays inside the data directory,
+        /// and the export is a .json file that is not one the server or a plugin uses. A file elsewhere is
+        /// named with an SRS_&lt;KEY&gt; override, which takes access to the machine; overrides, and values
+        /// imported from server.cfg, are not checked here.
+        /// </summary>
+        internal static string CheckFilePath(ServerSettingsKeys key, string value)
+        {
+            var export = key == ServerSettingsKeys.CLIENT_EXPORT_FILE_PATH;
+            if ((!export && key != ServerSettingsKeys.ASSIGNED_CALLSIGNS_JSON_FILE) || string.IsNullOrEmpty(value))
+            {
+                return null;
+            }
+
+            var elsewhere = $" To use a file elsewhere, set {OverridePrefix}{key} where the server is started.";
+            string relative;
+            try
+            {
+                relative = Path.GetRelativePath(ServerPaths.DataDirectory, ServerPaths.Resolve(value));
+            }
+            catch (Exception)
+            {
+                return $"{key} must be the path of a file.";
+            }
+
+            var folders = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (Path.IsPathRooted(relative) || relative == "." || folders[0] == ".." || relative.Contains(':'))
+            {
+                return $"{key} must be a file inside the data directory.{elsewhere}";
+            }
+
+            if (!export)
+            {
+                return null;
+            }
+
+            if (!string.Equals(Path.GetExtension(relative), ".json", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{key} must be a .json file.";
+            }
+
+            if (string.Equals(relative, Program.ConfigFileName, StringComparison.OrdinalIgnoreCase) ||
+                (folders.Length > 1 &&
+                 (string.Equals(folders[0], ServerPlugins.FolderName, StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(folders[0], ServerPlugins.DataFolderName, StringComparison.OrdinalIgnoreCase))))
+            {
+                return $"{key} can't be a file the server or a plugin uses.";
             }
 
             return null;

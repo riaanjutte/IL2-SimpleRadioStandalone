@@ -21,6 +21,7 @@
 - Web server: a connection that sends more than 64 KB without finishing a message is closed. Before, the server kept everything it was sent until a line ended, so anyone who could reach the SRS port could use up its memory without ever registering. A client id longer than 22 characters is refused, and a name longer than 128 characters is cut.
 - Web server: one client can no longer silence voice for everyone. A client whose radio state had no radios made the server fail on every voice packet it routed, without logging anything, so nobody heard anyone until that client left.
 - Web server: voice is always heard as the client that sent it. Before, a modified client could name another player as the speaker, so listeners saw that player transmitting, and it got past a listener's own mute in the Pilot Roster.
+- Web server: **Export File** and **Pilot Roster JSON**, when set in the admin UI or through the API, must be a file inside the data directory, and the export file a `.json` one that is not a file the server or a plugin uses. Before, an API key with the write scope could make the server, which runs as SYSTEM as a Windows service, overwrite any file every 5 seconds or open any path. Values already stored keep working. For a file elsewhere, set `SRS_CLIENT_EXPORT_FILE_PATH` or `SRS_ASSIGNED_CALLSIGNS_JSON_FILE` where the server is started.
 
 ## IL2-SRS 1.0.6.0-beta.1
 
