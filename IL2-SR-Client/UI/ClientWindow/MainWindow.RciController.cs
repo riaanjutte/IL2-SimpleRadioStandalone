@@ -206,7 +206,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             }
 
             var current = ControlsProfile.SelectedValue as string ?? _globalSettings.ProfileSettingsStore.CurrentProfileName;
-            _globalSettings.ProfileSettingsStore.CopyProfile(current, RciControllerProfileName);
+            if (!_globalSettings.ProfileSettingsStore.CopyProfile(current, RciControllerProfileName))
+            {
+                ShowProfileNameInUse(RciControllerProfileName);
+                return;
+            }
+
             InitSettingsProfiles();
             ControlsProfile.SelectedItem = RciControllerProfileName;
 

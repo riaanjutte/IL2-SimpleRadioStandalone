@@ -118,6 +118,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
         private readonly GlobalSettingsStore _globalSettings;
 
+        /// <summary>Profiles that could not be read at startup. Each was backed up as .cfg.bak and starts empty.</summary>
+        public List<string> DamagedProfiles { get; } = new List<string>();
+
         public ProfileSettingsStore(GlobalSettingsStore globalSettingsStore)
         {
             this._globalSettings = globalSettingsStore;
@@ -157,8 +160,18 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                 }
                 catch (ParserException ex)
                 {
-                    Logger.Info(
-                        $"Error with input config - creating a new default ");
+                    Logger.Error(ex, $"Failed to read profile {profile}, creating a backup and starting it empty");
+                    DamagedProfiles.Add(GetProfileName(profile));
+
+                    try
+                    {
+                        var file = Path + GetProfileCfgFileName(profile);
+                        File.Copy(file, file + ".bak", true);
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Error(e, $"Failed to create a backup of profile {profile}, ignoring");
+                    }
                 }
 
                 if (_configuration == null)
@@ -227,8 +240,21 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             return new List<string>(profiles);
         }
 
-        public void AddNewProfile(string profileName)
+        // Profiles share their folder with global.cfg, and Windows ignores capitals in file names.
+        private bool IsNameInUse(string profileName)
         {
+            return InputProfiles.Keys.Contains(GetProfileName(profileName), StringComparer.OrdinalIgnoreCase)
+                   || File.Exists(Path + GetProfileCfgFileName(profileName));
+        }
+
+        /// <summary>Returns false, changing nothing, when the name is in use.</summary>
+        public bool AddNewProfile(string profileName)
+        {
+            if (IsNameInUse(profileName))
+            {
+                return false;
+            }
+
             var profiles = InputProfiles.Keys.ToList();
             profiles.Add(profileName);
 
@@ -238,6 +264,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
             var inputProfile = new Dictionary<InputBinding, InputDevice>();
             InputProfiles[GetProfileName(profileName)] = inputProfile;
+            return true;
         }
 
         private string GetProfileCfgFileName(string prof)
@@ -465,8 +492,21 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             CurrentProfileName = "default";
         }
 
-        public void RenameProfile(string oldName,string newName)
+        /// <summary>Returns false, changing nothing, when another profile or file uses the new name.</summary>
+        public bool RenameProfile(string oldName,string newName)
         {
+            if (oldName == newName)
+            {
+                return true;
+            }
+
+            // The same file on Windows, so it must not be deleted below.
+            var sameFile = string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase);
+            if (!sameFile && IsNameInUse(newName))
+            {
+                return false;
+            }
+
             InputConfigs[GetProfileCfgFileName(newName)] = InputConfigs[GetProfileCfgFileName(oldName)];
             InputProfiles[GetProfileName(newName)]= InputProfiles[GetProfileName(oldName)];
 
@@ -480,16 +520,27 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
             InputConfigs[GetProfileCfgFileName(newName)].SaveToFile(Path + GetProfileCfgFileName(newName));
 
-            try
+            if (!sameFile)
             {
-                File.Delete(Path+GetProfileCfgFileName(oldName));
+                try
+                {
+                    File.Delete(Path+GetProfileCfgFileName(oldName));
+                }
+                catch
+                { }
             }
-            catch
-            { }
+
+            return true;
         }
 
-        public void CopyProfile(string profileToCopy, string profileName)
+        /// <summary>Returns false, changing nothing, when the name is in use.</summary>
+        public bool CopyProfile(string profileToCopy, string profileName)
         {
+            if (IsNameInUse(profileName))
+            {
+                return false;
+            }
+
             var config = Configuration.LoadFromFile(Path+GetProfileCfgFileName(profileToCopy));
             InputConfigs[GetProfileCfgFileName(profileName)] = config;
 
@@ -512,7 +563,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             CurrentProfileName = "default";
 
             InputConfigs[GetProfileCfgFileName(profileName)].SaveToFile(Path+GetProfileCfgFileName(profileName));
-
+            return true;
         }
 
         public bool GetClientSettingBool(ProfileSettingsKeys key)

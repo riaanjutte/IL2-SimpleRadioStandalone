@@ -10,6 +10,12 @@
 
 - Client: when a voice transmission reaches SRS but plays on none of your radios, `clientlog.txt` now says so, with the sender, the frequency it was sent on and your radios' frequencies. Before, nothing was logged, so a player who couldn't hear one person had nothing to go on. Each player is logged at most once every 10 seconds.
 
+### Fixed
+
+- Client: clicking **Rename** on a controls profile without changing the name no longer removes the profile and closes SRS, and changing only the capitals no longer deletes its key bindings.
+- Client: creating, copying or renaming a controls profile to a name that is already in use is now refused. Before, the old profile was overwritten, and a profile named "global" replaced SRS's main settings.
+- Client: a controls profile that can't be read is now kept as a `.cfg.bak` file and SRS tells you about it. Before, it was replaced with an empty one without a word.
+
 ## IL2-SRS 1.0.6.0-beta.1
 
 ### Added

@@ -321,6 +321,12 @@
   <data name="No" xml:space="preserve">
     <value>Nein</value>
   </data>
+  <data name="The name {0} is already in use. Choose another name." xml:space="preserve">
+    <value>Der Name {0} wird bereits verwendet. Wählen Sie einen anderen Namen.</value>
+  </data>
+  <data name="SRS could not read these profiles: {0}. They now have default settings. The old files are kept, with .bak added to the name, in {1}" xml:space="preserve">
+    <value>SRS konnte diese Profile nicht lesen: {0}. Sie haben jetzt die Standardeinstellungen. Die alten Dateien bleiben mit der zusätzlichen Endung .bak erhalten in {1}</value>
+  </data>
   <data name="Rename" xml:space="preserve">
     <value>Umbenennen</value>
   </data>
