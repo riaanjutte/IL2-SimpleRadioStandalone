@@ -241,6 +241,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
 
             InitSettingsProfiles();
             ReloadProfile();
+            WarnAboutDamagedProfiles();
             PromptForCommunityRecommendedSettingsOnce();
             InitRciController();
 
@@ -296,6 +297,23 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             ApplyPanelCollapse();
             AutoStartRadioOverlay();
             AutoStartPilotRoster();
+        }
+
+        // Not shown while the settings load: a message box before the app has started stops this window from opening.
+        private void WarnAboutDamagedProfiles()
+        {
+            var store = _globalSettings.ProfileSettingsStore;
+            if (store.DamagedProfiles.Count == 0)
+            {
+                return;
+            }
+
+            MessageBox.Show(
+                LocalizationManager.Format("SRS could not read these profiles: {0}. They now have default settings. The old files are kept, with .bak added to the name, in {1}",
+                    string.Join(", ", store.DamagedProfiles), store.Path),
+                LocalizationManager.Get("Profile"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
 
         private void PromptForCommunityRecommendedSettingsOnce()
@@ -3142,15 +3160,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
 
         }
 
+        private void ShowProfileNameInUse(string name)
+        {
+            MessageBox.Show(this,
+                LocalizationManager.Format("The name {0} is already in use. Choose another name.", name),
+                LocalizationManager.Get("Profile"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
         private void CreateProfile(object sender, RoutedEventArgs e)
         {
             var inputProfileWindow = new InputProfileWindow.InputProfileWindow(name =>
                 {
                     if (name.Trim().Length > 0)
                     {
-                        _globalSettings.ProfileSettingsStore.AddNewProfile(name);
-                        InitSettingsProfiles();
-                     
+                        if (_globalSettings.ProfileSettingsStore.AddNewProfile(name))
+                            InitSettingsProfiles();
+                        else
+                            ShowProfileNameInUse(name);
                     }
                 });
             inputProfileWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -3205,10 +3233,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
                 var oldName = current;
                 var inputProfileWindow = new InputProfileWindow.InputProfileWindow(name =>
                 {
-                    if (name.Trim().Length > 0)
+                    if (name.Trim().Length > 0 && name != oldName)
                     {
-                        _globalSettings.ProfileSettingsStore.RenameProfile(oldName,name);
-                        InitSettingsProfiles();
+                        if (_globalSettings.ProfileSettingsStore.RenameProfile(oldName,name))
+                            InitSettingsProfiles();
+                        else
+                            ShowProfileNameInUse(name);
                     }
                 }, true,oldName);
                 inputProfileWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -3226,8 +3256,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             {
                 if (name.Trim().Length > 0)
                 {
-                    _globalSettings.ProfileSettingsStore.CopyProfile(current,name);
-                    InitSettingsProfiles();
+                    if (_globalSettings.ProfileSettingsStore.CopyProfile(current,name))
+                        InitSettingsProfiles();
+                    else
+                        ShowProfileNameInUse(name);
                 }
             });
             inputProfileWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner;
