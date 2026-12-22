@@ -257,6 +257,9 @@
     <Compile Include="UI\ClientWindow\MainWindow.RciController.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="UI\ClientWindow\MainWindow.UpdateSource.cs">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Input\InputBindState.cs" />
     <Compile Include="Network\IL2\IL2RadioSyncHandler.cs" />
     <Compile Include="Network\IL2\Models\CombinedRadioState.cs" />

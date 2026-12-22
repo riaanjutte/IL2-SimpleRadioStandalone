@@ -832,7 +832,11 @@
                                 <RowDefinition />
                                 <RowDefinition />
                                 <RowDefinition />
-                            </Grid.RowDefinitions>
+                            <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                                <RowDefinition />
+                                </Grid.RowDefinitions>
 
                             <Label Grid.Row="0"
                                Grid.Column="0"
@@ -1105,6 +1109,66 @@
                                         Value="1.0"
                                         ValueChanged="WeatheringOpacitySlider_ValueChanged" />
                             </Grid>
+
+                            <!-- The update source: the repository gets the whole value column; the buttons sit under it. -->
+                            <Label Grid.Row="18"
+                                   Grid.Column="0"
+                                   HorizontalContentAlignment="Center"
+                                   VerticalContentAlignment="Center"
+                                   Content="Update source" />
+
+                            <TextBox x:Name="UpdateRepositoryBox"
+                                     Grid.Row="18"
+                                     Grid.Column="1"
+                                     Margin="0,4,0,0"
+                                     VerticalContentAlignment="Center"
+                                     MaxLines="1"
+                                     ToolTip="The GitHub repository updates come from, as owner/name." />
+
+                            <StackPanel Grid.Row="19"
+                                        Grid.Column="1"
+                                        Margin="0,6,0,0"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal">
+                                <Button x:Name="UpdateRepositoryUseButton"
+                                        MinWidth="80"
+                                        Padding="10,2"
+                                        Click="UpdateRepositoryUseButton_Click"
+                                        Content="Use" />
+                                <Button x:Name="UpdateRepositoryDefaultButton"
+                                        MinWidth="80"
+                                        Margin="6,0,0,0"
+                                        Padding="10,2"
+                                        Click="UpdateRepositoryDefaultButton_Click"
+                                        Content="Default" />
+                            </StackPanel>
+
+                            <TextBlock x:Name="UpdateSourceStatusText"
+                                       Grid.Row="20"
+                                       Grid.ColumnSpan="2"
+                                       MaxWidth="560"
+                                       Margin="0,4,0,6"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MilTextSecondaryBrush}"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+
+                            <!-- Shown when updates don't come from the build's default: the installer runs as administrator. -->
+                            <Border x:Name="UpdateSourceWarning"
+                                    Grid.Row="21"
+                                    Grid.ColumnSpan="2"
+                                    MaxWidth="560"
+                                    Margin="0,0,0,6"
+                                    Padding="8,4"
+                                    HorizontalAlignment="Center"
+                                    Background="{DynamicResource MilStatusErrorBackgroundBrush}"
+                                    Visibility="Collapsed">
+                                <TextBlock x:Name="UpdateSourceWarningText"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource MilStatusErrorTextBrush}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </Border>
 
                         </Grid>
 

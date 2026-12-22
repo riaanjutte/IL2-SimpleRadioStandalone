@@ -1059,4 +1059,25 @@ Joignez ce fichier ZIP au ticket GitHub ouvert dans votre navigateur.</value>
   <data name="Unmute player" xml:space="preserve">
     <value>Rétablir le son du joueur</value>
   </data>
+  <data name="Update source" xml:space="preserve">
+    <value>Source des mises à jour</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Utiliser</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="The GitHub repository updates come from, as owner/name." xml:space="preserve">
+    <value>Le dépôt GitHub d'où viennent les mises à jour, sous la forme owner/name.</value>
+  </data>
+  <data name="Write the repository as owner/name, as on GitHub." xml:space="preserve">
+    <value>Écrivez le dépôt sous la forme owner/name, comme sur GitHub.</value>
+  </data>
+  <data name="Updates come from {0}." xml:space="preserve">
+    <value>Les mises à jour viennent de {0}.</value>
+  </data>
+  <data name="This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust." xml:space="preserve">
+    <value>Ce n'est pas la valeur par défaut de cette version ({0}). Une mise à jour télécharge un programme d'installation depuis ce dépôt et l'exécute en tant qu'administrateur. N'utilisez qu'un dépôt de confiance.</value>
+  </data>
 </root>

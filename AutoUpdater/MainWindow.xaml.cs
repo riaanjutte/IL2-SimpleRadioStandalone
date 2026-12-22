@@ -47,6 +47,13 @@ namespace AutoUpdater
         public MainWindow()
         {
             InitializeComponent();
+            if (!ConfirmUpdateSource())
+            {
+                Environment.Exit(0);
+
+                return;
+            }
+
             QuitSimpleRadio();
             if (IsAnotherRunning())
             {
@@ -66,6 +73,34 @@ namespace AutoUpdater
                 ShowError();
             }
             
+        }
+
+        /// <summary>
+        /// Asks before updating from a repository that isn't the build's default. The installer the updater
+        /// downloads runs as administrator, and the repository comes from a setting any program can change, so the
+        /// question is asked here, in the updater itself, where a changed setting can't skip it.
+        /// </summary>
+        private static bool ConfirmUpdateSource()
+        {
+            var source = ReleaseSource.Build.WithRepository(
+                UpdaterArguments.Parse(Environment.GetCommandLineArgs()).Repository);
+            if (source.IsSameRepository(ReleaseSource.Build))
+            {
+                return true;
+            }
+
+            var answer = MessageBox.Show(
+                "This update comes from github.com/" + source.Repository + ", which is not this build's default " +
+                "(github.com/" + ReleaseSource.Build.Repository + ").\n\n" +
+                "The updater downloads an installer from there and runs it as administrator. " +
+                "Only continue if you trust that repository.\n\n" +
+                "Download and install from github.com/" + source.Repository + "?",
+                "SRS Auto Updater",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            return answer == MessageBoxResult.Yes;
         }
 
         private void QuitSimpleRadio()
@@ -100,10 +135,13 @@ namespace AutoUpdater
 
         private async Task<Uri> GetPathToLatestVersion()
         {
-            Status.Content = "Finding Latest IL2-SRS Version";
-            var githubClient = new GitHubClient(new ProductHeaderValue(ReleaseMetadata.GithubUserAgent, ReleaseMetadata.Version));
-
             var updaterArguments = UpdaterArguments.Parse(Environment.GetCommandLineArgs());
+            // The client passes the repository its settings name; started on its own, the build's default.
+            var source = ReleaseSource.Build.WithRepository(updaterArguments.Repository);
+
+            Status.Content = "Finding Latest IL2-SRS Version on github.com/" + source.Repository;
+            var githubClient = new GitHubClient(new ProductHeaderValue(source.UserAgent, ReleaseMetadata.Version));
+
             var targetTag = updaterArguments.ReleaseTag;
             var localRelease = GetLocalInstalledReleaseInfo();
             bool allowBeta = UpdateReleaseSelector.ShouldAllowBetaDownloads(
@@ -111,7 +149,7 @@ namespace AutoUpdater
                 localRelease,
                 ReleaseMetadata.ReleaseTag);
 
-            var releases = await githubClient.Repository.Release.GetAll(ReleaseMetadata.GithubUsername, ReleaseMetadata.GithubRepository);
+            var releases = await githubClient.Repository.Release.GetAll(source.Owner, source.Name);
             var releaseCandidates = releases.Select(ToUpdateReleaseCandidate).ToList();
             var latestRelease = UpdateReleaseSelector.SelectAutoUpdaterDownload(
                 releaseCandidates,
@@ -125,7 +163,8 @@ namespace AutoUpdater
             }
             
             changelogURL = latestRelease.HtmlUrl;
-            Status.Content = (latestRelease.IsPrerelease ? "Downloading Beta Version " : "Downloading Version ") + latestRelease.DisplayVersion;
+            Status.Content = (latestRelease.IsPrerelease ? "Downloading Beta Version " : "Downloading Version ") + latestRelease.DisplayVersion +
+                             " from github.com/" + source.Repository;
             return new Uri(latestRelease.AssetDownloadUrl);
         }
 
@@ -139,7 +178,8 @@ namespace AutoUpdater
                     Version updaterVersion;
                     if (UpdateReleaseSelector.TryParseReleaseVersion(ReleaseMetadata.Version, out updaterVersion) && clientVersion == updaterVersion)
                     {
-                        return UpdateReleaseSelector.CreateCurrentReleaseInfo(ReleaseMetadata.Version, ReleaseMetadata.ReleaseTag);
+                        return UpdateReleaseSelector.CreateCurrentReleaseInfo(
+                            ReleaseMetadata.Version, ReleaseMetadata.ReleaseTag, ReleaseSource.Build.BuildSuffix);
                     }
 
                     return UpdateReleaseSelector.CreateCurrentReleaseInfo(clientVersion.ToString(), clientVersion.ToString());

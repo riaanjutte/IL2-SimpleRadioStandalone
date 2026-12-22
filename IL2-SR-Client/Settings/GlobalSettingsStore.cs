@@ -72,6 +72,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         LastSeenNameKorea,
 
         CheckForBetaUpdates,
+        UpdateRepository, // owner/name on GitHub to update from; empty = the build's default (ReleaseSource.Build)
 
         AllowMultipleInstances, // Allow for more than one SRS instance to be ran simultaneously. Config-file only!
 
@@ -463,6 +464,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             {GlobalSettingsKeys.LastSeenNameKorea.ToString(), ""},
 
             {GlobalSettingsKeys.CheckForBetaUpdates.ToString(), "false"},
+            {GlobalSettingsKeys.UpdateRepository.ToString(), ""},
 
             {GlobalSettingsKeys.AllowMultipleInstances.ToString(), "false"},
 

@@ -10,6 +10,7 @@ using Ciribob.IL2.SimpleRadio.Standalone.Client.Settings;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.UI.ClientWindow;
 using Ciribob.IL2.SimpleRadio.Standalone.Common;
+using Ciribob.IL2.SimpleRadio.Standalone.Common.Network;
 
 namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI.ClientWindow.Diagnostics
 {
@@ -107,6 +108,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI.ClientWindow.Diagnostics
             builder.AppendLine("Weathering enabled: " + settings.GetClientSettingBool(GlobalSettingsKeys.WeatheringEnabled));
             builder.AppendLine("Weathering opacity: " + settings.GetClientSetting(GlobalSettingsKeys.WeatheringOpacity).RawValue);
             builder.AppendLine("Beta updates enabled: " + settings.GetClientSettingBool(GlobalSettingsKeys.CheckForBetaUpdates));
+            builder.AppendLine("Update source: " + ReleaseSource.Build.WithRepository(
+                settings.GetClientSetting(GlobalSettingsKeys.UpdateRepository).RawValue).Repository +
+                " (build default " + ReleaseSource.Build.Repository + ")");
             builder.AppendLine();
 
             builder.AppendLine("Audio Devices");
