@@ -144,6 +144,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             {
                 Logger.Trace($"Received:  Msg - {message.MsgType} from {state.SRSGuid}");
 
+                // Only a server sets an account: drop what a client sent before the client is stored or relayed.
+                ClientAccount.RemoveClaims(message);
+
                 if (!HandleConnectedClient(state, message))
                 {
                     Logger.Info($"Invalid Client - disconnecting {state.SRSGuid}");
