@@ -19,7 +19,7 @@
        the patch the Docker image's base has (IL2-SRS-Server-Web/Dockerfile), and raise both together. Framework-dependent
        builds are unaffected. -->
   <PropertyGroup>
-    <SrsRuntimePatchVersion>10.0.15</SrsRuntimePatchVersion>
+    <SrsRuntimePatchVersion>10.0.16</SrsRuntimePatchVersion>
   </PropertyGroup>
   <Target Name="PinRuntimePatchVersion" BeforeTargets="ProcessFrameworkReferences">
     <ItemGroup>
