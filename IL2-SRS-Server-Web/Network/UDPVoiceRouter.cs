@@ -81,6 +81,38 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         }
 
 
+        /// <summary>
+        /// True when a UDP packet for <paramref name="client"/> comes from the address of the TCP connection that
+        /// registered its guid. Guids are sent to every client, so the guid alone proves nothing; this also keeps
+        /// banned addresses off voice, since they can't hold a connection.
+        /// </summary>
+        internal static bool IsFromClientAddress(SRClient client, IPEndPoint from)
+        {
+            return client.ClientSession is SRSClientSession session && session.RemoteAddress != null && from != null &&
+                   session.RemoteAddress.Equals(BanStore.Normalize(from.Address));
+        }
+
+        /// <summary>
+        /// <see cref="IsFromClientAddress"/>, with a warning the first time a connection's client is refused: a
+        /// player whose voice (UDP) leaves from another address than their connection (TCP), as on some mobile
+        /// networks and VPNs, looks connected but has no voice, and this is the only place that says why.
+        /// </summary>
+        private static bool AcceptFrom(SRClient client, IPEndPoint from)
+        {
+            if (IsFromClientAddress(client, from))
+            {
+                return true;
+            }
+
+            if (client.ClientSession is SRSClientSession session && !session.ReportedVoiceFromElsewhere)
+            {
+                session.ReportedVoiceFromElsewhere = true;
+                Logger.Warn($"Dropping voice (UDP) for client {client.ClientGuid} ({client.Name}) from {from?.Address}: its connection is from {session.RemoteAddress}. The client has no voice while the two differ; further packets are dropped without logging");
+            }
+
+            return false;
+        }
+
         private void UpdateGlobalLobbyFrequencies(string freqString)
         {
 
@@ -153,9 +185,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                             var guid = Encoding.ASCII.GetString(
                                 rawBytes, 0, 22);
 
-                            if (_clientsList.ContainsKey(guid))
+                            if (_clientsList.TryGetValue(guid, out var client) && AcceptFrom(client, groupEP))
                             {
-                                var client = _clientsList[guid];
                                 client.VoipPort = groupEP;
 
                                 //send back ping UDP
@@ -222,9 +253,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                         var guid = Encoding.ASCII.GetString(
                             udpPacket.RawBytes, udpPacket.RawBytes.Length - 22, 22);
 
-                        if (_clientsList.ContainsKey(guid))
+                        if (_clientsList.TryGetValue(guid, out var client) &&
+                            AcceptFrom(client, udpPacket.ReceivedFrom))
                         {
-                            var client = _clientsList[guid];
                             client.VoipPort = udpPacket.ReceivedFrom;
 
                             var spectatorAudioDisabled =
@@ -239,7 +270,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                                 try
                                 {
                                     //decode
-                                    var udpVoicePacket = UDPVoicePacket.DecodeVoicePacket(udpPacket.RawBytes);
+                                    var udpVoicePacket = SetSpeaker(udpPacket.RawBytes)
+                                        ? UDPVoicePacket.DecodeVoicePacket(udpPacket.RawBytes)
+                                        : null;
 
                                     if (udpVoicePacket != null)
                                         //magical ping ignore message 4 - its an empty voip packet to intialise VoIP if
@@ -319,6 +352,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                 {
                     Logger.Info("Error processing Sending Queue UDP Packet: " + ex.Message);
                 }
+        }
+
+        /// <summary>
+        /// Names the sender as the speaker of a voice packet: receivers show, and mute, the client in the
+        /// transmission guid, which is only checked here by being overwritten with the guid the packet was
+        /// accepted for. Nothing relays another client's voice, so the two are always the same. False for a
+        /// packet too short to be voice.
+        /// </summary>
+        internal static bool SetSpeaker(byte[] rawPacket)
+        {
+            if (rawPacket == null ||
+                rawPacket.Length < UDPVoicePacket.PacketHeaderLength + UDPVoicePacket.FixedPacketLength)
+            {
+                return false;
+            }
+
+            Buffer.BlockCopy(rawPacket, rawPacket.Length - UDPVoicePacket.GuidLength, rawPacket,
+                rawPacket.Length - 2 * UDPVoicePacket.GuidLength, UDPVoicePacket.GuidLength);
+            return true;
         }
 
         private RadioCollisionResult ApplyRadioCollisionState(UDPVoicePacket voicePacket, byte[] rawPacket,
@@ -401,21 +453,29 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                             if (radioInfo != null)
                             {
-                                for (int i = 0; i < udpVoice.Frequencies.Length; i++)
+                                // One receiver's state can't stop the packet reaching the others.
+                                try
                                 {
-                                    RadioReceivingState radioReceivingState = null;
-                                    var receivingRadio = radioInfo.CanHearTransmission(udpVoice.Frequencies[i],
-                                        (RadioInformation.Modulation)udpVoice.Modulations[i],
-                                        senderUnitId,
-                                        senderVehicleId,
-                                        _emptyBlockedRadios,
-                                        out radioReceivingState);
-
-                                    //only send if we can hear!
-                                    if (receivingRadio != null)
+                                    for (int i = 0; i < udpVoice.Frequencies.Length; i++)
                                     {
-                                        outgoingList.Add(ip);
+                                        RadioReceivingState radioReceivingState = null;
+                                        var receivingRadio = radioInfo.CanHearTransmission(udpVoice.Frequencies[i],
+                                            (RadioInformation.Modulation)udpVoice.Modulations[i],
+                                            senderUnitId,
+                                            senderVehicleId,
+                                            _emptyBlockedRadios,
+                                            out radioReceivingState);
+
+                                        //only send if we can hear!
+                                        if (receivingRadio != null)
+                                        {
+                                            outgoingList.Add(ip);
+                                        }
                                     }
+                                }
+                                catch (Exception)
+                                {
+                                    //dont log, slows down too much...
                                 }
                             }
                         }

@@ -100,10 +100,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Settings
             new SettingDefinition(ServerSettingsKeys.CLIENT_EXPORT_ENABLED, ServerGroup, "Auto Export List",
                 "Write the connected client list to the export file every 5 seconds.", SettingKind.Toggle),
             new SettingDefinition(ServerSettingsKeys.CLIENT_EXPORT_FILE_PATH, ServerGroup, "Export File",
-                "Client list export file. Relative paths are inside the data directory.", SettingKind.Text,
+                "Client list export file: a .json file inside the data directory. For a file elsewhere, set " +
+                "SRS_CLIENT_EXPORT_FILE_PATH where the server is started.", SettingKind.Text,
                 requiresRestart: true),
             new SettingDefinition(ServerSettingsKeys.ASSIGNED_CALLSIGNS_JSON_FILE, ServerGroup, "Pilot Roster JSON",
-                "Assigned-callsign JSON file for the Pilot Roster. Relative paths are inside the data directory.",
+                "Assigned-callsign JSON file for the Pilot Roster, inside the data directory. For a file elsewhere, " +
+                "set SRS_ASSIGNED_CALLSIGNS_JSON_FILE where the server is started.",
                 SettingKind.Text),
 
             new SettingDefinition(ServerSettingsKeys.SERVER_UI_THEME, ServerGroup, "Server Theme",

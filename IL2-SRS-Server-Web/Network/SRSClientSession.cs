@@ -14,12 +14,37 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
     {
         private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>
+        /// The most characters one message (a line) may have. The largest a client sends, a radio update, is a
+        /// few thousand; a connection that sends more than this without ending the line is closed.
+        /// </summary>
+        internal const int MaxMessageLength = 64 * 1024;
+
         private readonly BanStore _banList;
 
         // Received data string.
         private readonly StringBuilder _receiveBuffer = new StringBuilder();
 
+        /// <summary>The guid this connection registered; null until it has, and not changed after.</summary>
         public string SRSGuid { get; set; }
+
+        /// <summary>
+        /// Set when the client reconnected and its guid went to the new connection. This one is being closed,
+        /// and what it still sends is ignored.
+        /// </summary>
+        internal volatile bool Replaced;
+
+        /// <summary>
+        /// The client's address, as bans see it (IPv4-mapped addresses as IPv4); set when it connects. Voice for
+        /// the client's guid is accepted only from this address.
+        /// </summary>
+        public IPAddress RemoteAddress { get; private set; }
+
+        /// <summary>Set once a message for another client's guid has been dropped and logged, so it is logged once.</summary>
+        internal bool ReportedForeignGuid { get; set; }
+
+        /// <summary>Set once voice for this client from another address has been dropped and logged, so it is logged once.</summary>
+        internal bool ReportedVoiceFromElsewhere { get; set; }
 
         public SRSClientSession(ServerSync server, BanStore banList) : base(server)
         {
@@ -29,6 +54,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         protected override void OnConnected()
         {
             var clientIp = (IPEndPoint)Socket.RemoteEndPoint;
+            RemoteAddress = BanStore.Normalize(clientIp.Address);
 
             if (_banList.Contains(clientIp.Address))
             {
@@ -51,26 +77,39 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
         protected override void OnDisconnected()
         {
-            _receiveBuffer.Clear();
+            // The buffer is left alone: a reconnect closes this connection from another thread, while this one
+            // may still be reading into it.
             ((ServerSync)Server).HandleDisconnect(this);
         }
 
-        private List<NetworkMessage> GetNetworkMessage()
+        /// <summary>
+        /// The complete messages in the buffer, which keeps only the unfinished line after them. False when a
+        /// line is longer than <see cref="MaxMessageLength"/>: the connection is to be closed.
+        /// </summary>
+        private bool TryTakeMessages(out List<NetworkMessage> messages)
         {
-            List<NetworkMessage> messages = new List<NetworkMessage>();
-            //search for a \n, extract up to that \n and then remove from buffer
+            messages = new List<NetworkMessage>();
             var content = _receiveBuffer.ToString();
-            while (content.Length > 2 && content.Contains("\n"))
+            var start = 0;
+            int end;
+            while ((end = content.IndexOf('\n', start)) >= 0)
             {
-                //extract message
-                var message = content.Substring(0, content.IndexOf("\n", StringComparison.Ordinal) + 1);
+                var length = end - start;
+                if (length > MaxMessageLength)
+                {
+                    return false;
+                }
 
-                //now clear from buffer
-                _receiveBuffer.Remove(0, message.Length);
+                var json = content.Substring(start, length).Trim();
+                start = end + 1;
+                if (json.Length == 0)
+                {
+                    continue;
+                }
 
                 try
                 {
-                    var networkMessage = JsonConvert.DeserializeObject<NetworkMessage>(message.Trim());
+                    var networkMessage = JsonConvert.DeserializeObject<NetworkMessage>(json);
                     if (networkMessage != null)
                     {
                         messages.Add(networkMessage);
@@ -78,23 +117,34 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error(ex, $"Unable to process JSON: \n {message}");
+                    Logger.Error(ex, $"Unable to process JSON: \n {json}");
                 }
-
-                //load in next part
-                content = _receiveBuffer.ToString();
             }
 
-            return messages;
+            _receiveBuffer.Remove(0, start);
+            return _receiveBuffer.Length <= MaxMessageLength;
         }
 
         protected override void OnReceived(byte[] buffer, long offset, long size)
         {
             _receiveBuffer.Append(Encoding.UTF8.GetString(buffer, (int)offset, (int)size));
 
-            foreach (var s in GetNetworkMessage())
+            var complete = TryTakeMessages(out var messages);
+            foreach (var s in messages)
             {
                 ((ServerSync)Server).HandleMessage(this, s);
+            }
+
+            if (!complete && IsConnected)
+            {
+                Logger.Warn($"Disconnecting {RemoteAddress} ({SRSGuid ?? "not registered"}): it sent more than {MaxMessageLength} characters without ending the message");
+                _receiveBuffer.Clear();
+                if (SRSGuid == null)
+                {
+                    ((ServerSync)Server).Events.PublishConnectionRejected(RemoteAddress?.ToString(), "message too long");
+                }
+
+                Disconnect();
             }
         }
 

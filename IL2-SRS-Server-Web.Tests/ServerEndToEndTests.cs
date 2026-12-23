@@ -380,6 +380,56 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             Assert.False(listed.TryGetProperty("Account", out _));
         }
 
+        [Fact]
+        public async Task FileSettingsStayInsideTheDataDirectory()
+        {
+            var token = TestContext.Current.CancellationToken;
+            var (_, writeKey) = _app.Services.GetRequiredService<ApiKeyStore>().Create("writer", ApiScope.Write);
+
+            async Task<(HttpStatusCode Status, string Body)> Set(string key, string value)
+            {
+                using var request = Authorized(HttpMethod.Put, "/api/v1/settings/" + key, writeKey);
+                request.Content = JsonContent.Create(new { value });
+                using var response = await _http.SendAsync(request, token);
+                return (response.StatusCode, await response.Content.ReadAsStringAsync(token));
+            }
+
+            var outside = Path.Combine(Path.GetTempPath(), "srs-outside.json");
+            foreach (var path in new[]
+                     {
+                         outside, "../clients.json", "exports/../../clients.json", @"\\host\share\clients.json",
+                         "srs.db", "clients.txt", "srs-server.json", "plugins/Some.Plugin/Some.Plugin.deps.json",
+                         "plugin-data/integrations/config.json", "list.json:stream",
+                         "IL2-SRS-Server.runtimeconfig.json", "IL2-SRS-Server.deps.json",
+                         "IL2-SRS-Server.staticwebassets.endpoints.json", "appsettings.json",
+                         "appsettings.Production.json", "exports/Other.DEPS.json"
+                     })
+            {
+                // A UNC path is only a path on Windows: elsewhere it is a file name with backslashes in it.
+                if (path.StartsWith(@"\\") && !OperatingSystem.IsWindows())
+                {
+                    continue;
+                }
+
+                var (status, body) = await Set("CLIENT_EXPORT_FILE_PATH", path);
+                Assert.True(status == HttpStatusCode.BadRequest, $"{path} was accepted");
+                Assert.Contains("CLIENT_EXPORT_FILE_PATH", body);
+            }
+
+            foreach (var path in new[] { "", "clients.json", "exports/list.JSON", _data.File("absolute-inside.json") })
+            {
+                Assert.Equal(HttpStatusCode.OK, (await Set("CLIENT_EXPORT_FILE_PATH", path)).Status);
+            }
+
+            // The roster file is only read, so any file inside the data directory will do.
+            var refused = await Set("ASSIGNED_CALLSIGNS_JSON_FILE", outside);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+            Assert.Contains("SRS_ASSIGNED_CALLSIGNS_JSON_FILE", refused.Body);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Set("ASSIGNED_CALLSIGNS_JSON_FILE", "../roster.json")).Status);
+            Assert.Equal(HttpStatusCode.OK, (await Set("ASSIGNED_CALLSIGNS_JSON_FILE", "roster/pilots.json")).Status);
+            Assert.Equal(HttpStatusCode.OK, (await Set("ASSIGNED_CALLSIGNS_JSON_FILE", "")).Status);
+        }
+
         internal static HttpRequestMessage Authorized(HttpMethod method, string path, string key)
         {
             var request = new HttpRequestMessage(method, path);

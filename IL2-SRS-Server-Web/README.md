@@ -71,7 +71,10 @@ Server setting names are those of `server.cfg` (`SERVER_PORT`, `COALITION_AUDIO_
 `CHANNEL_LIMIT`, `GLOBAL_LOBBY_FREQUENCIES`, `PRIORITY_TRANSMITTER_NAMES`, `SHOW_TUNED_COUNT`,
 `SHOW_TRANSMITTER_NAME`, `SHOW_SQUAD_CHANNEL_LABELS`, `CLIENT_EXPORT_ENABLED`, `CLIENT_EXPORT_FILE_PATH`,
 `ASSIGNED_CALLSIGNS_JSON_FILE`), plus `SERVER_NAME` and `PUBLIC_ADMIN_URL` for integration messages.
-Relative file paths are inside the data directory.
+Relative file paths are inside the data directory. In the admin UI and through the API, the two file
+settings take only a file inside the data directory (the export file a `.json` one): the server writes and
+reads them with its own rights. Name a file elsewhere with `SRS_CLIENT_EXPORT_FILE_PATH` or
+`SRS_ASSIGNED_CALLSIGNS_JSON_FILE`.
 
 ## Docker
 

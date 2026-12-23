@@ -28,8 +28,19 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private readonly ServerSettingsStore _serverSettings;
         private readonly CombatBoxCallsignProvider _callsignProvider;
         private readonly object _callsignRefreshLock = new object();
+        // Registering a guid and taking one over from a dead connection happen one at a time.
+        private readonly object _registrationLock = new object();
         private bool? _lastBroadcastPilotRosterAvailability;
         private Timer _callsignRefreshTimer;
+
+        /// <summary>A client guid is 22 characters, as voice packets carry it; a longer one is refused.</summary>
+        internal const int MaxClientGuidLength = 22;
+
+        /// <summary>A longer client name is cut to this many characters before it is used or sent on.</summary>
+        internal const int MaxClientNameLength = 128;
+
+        /// <summary>The radios in a client's state: the intercom and two radios.</summary>
+        internal const int RadioCount = 3;
 
 
         public ServerSync(ConcurrentDictionary<string, SRClient> connectedClients, BanStore banList,
@@ -80,23 +91,33 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
         public void HandleDisconnect(SRSClientSession state)
         {
-            Logger.Info("Disconnecting Client: {0}", state.SRSGuid);
+            var guid = state?.SRSGuid;
+            Logger.Info("Disconnecting Client: {0}", guid);
 
-            if ((state != null) && (state.SRSGuid != null))
+            if (guid != null)
             {
-
-                //removed
-                SRClient client;
-                _clients.TryRemove(state.SRSGuid, out client);
-
-                if (client != null)
+                // A reconnect registers on another thread while its old connection closes on this one: under the
+                // registration lock the client is either removed before the new connection registers, or left to
+                // the connection that took the guid over.
+                lock (_registrationLock)
                 {
-                    Logger.Info("Removed Disconnected Client: {0}", state.SRSGuid);
-                    client.ClientSession = null;
-                    _events.PublishClientDisconnected(client);
+                    // Removed only if this connection still owns the guid; a reconnect may have taken it over.
+                    SRClient client = null;
+                    if (_clients.TryGetValue(guid, out var registered) &&
+                        ReferenceEquals(registered.ClientSession, state) &&
+                        _clients.TryRemove(new KeyValuePair<string, SRClient>(guid, registered)))
+                    {
+                        client = registered;
+                    }
 
-                   
-                    HandleClientDisconnect(state, client);
+                    if (client != null)
+                    {
+                        Logger.Info("Removed Disconnected Client: {0}", guid);
+                        client.ClientSession = null;
+                        _events.PublishClientDisconnected(client);
+
+                        HandleClientDisconnect(state, client);
+                    }
                 }
 
                 _events.PublishClientsChanged();
@@ -116,6 +137,13 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             {
                 Logger.Trace($"Received:  Msg - {message.MsgType} from {state.SRSGuid}");
 
+                // What a connection still sends after the client reconnected on another one is not the client's
+                // latest word.
+                if (state.Replaced)
+                {
+                    return;
+                }
+
                 if (message.Client == null)
                 {
                     Logger.Warn($"Ignoring {message.MsgType} message without client data from {state.SRSGuid}");
@@ -124,6 +152,32 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                 // Only a server sets an account: drop what a client sent before the client is stored or relayed.
                 ClientAccount.RemoveClaims(message);
+                // Every client is sent every other client's name: one client can't make that arbitrarily large.
+                if (message.Client.Name != null && message.Client.Name.Length > MaxClientNameLength)
+                {
+                    message.Client.Name = message.Client.Name.Substring(0, MaxClientNameLength);
+                }
+
+                // The voice router reads every client's radios for every packet, and clients read the radios of
+                // everyone they are sent without checking: a state without all of them gets the ones a client
+                // starts with.
+                if (message.Client.GameState != null && !HasAllRadios(message.Client.GameState.radios))
+                {
+                    message.Client.GameState.radios = new PlayerGameState().radios;
+                }
+
+                // A connection speaks only for the guid it registered; anything about another client is dropped.
+                if (state.SRSGuid != null &&
+                    !string.Equals(message.Client.ClientGuid, state.SRSGuid, StringComparison.Ordinal))
+                {
+                    if (!state.ReportedForeignGuid)
+                    {
+                        state.ReportedForeignGuid = true;
+                        Logger.Warn($"Ignoring {message.MsgType} for client {message.Client.ClientGuid} from the connection of {state.SRSGuid} ({state.RemoteAddress}); further ones are dropped without logging");
+                    }
+
+                    return;
+                }
 
                 if (!HandleConnectedClient(state, message))
                 {
@@ -162,10 +216,64 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             }
         }
 
+        /// <summary>True for the radios a client sends: the intercom and two radios, none of them missing.</summary>
+        internal static bool HasAllRadios(RadioInformation[] radios)
+        {
+            return radios != null && radios.Length >= RadioCount && Array.TrueForAll(radios, radio => radio != null);
+        }
+
         private bool HandleConnectedClient(SRSClientSession state, NetworkMessage message)
         {
+            if (state.SRSGuid != null)
+            {
+                return true;
+            }
+
+            lock (_registrationLock)
+            {
+                return RegisterClient(state, message);
+            }
+        }
+
+        /// <summary>
+        /// Registers the guid of a connection's first message to that connection. A guid already connected is
+        /// taken over from a connection at the same address (the client reconnected before the server noticed the
+        /// old connection had gone) and refused from any other address.
+        /// </summary>
+        private bool RegisterClient(SRSClientSession state, NetworkMessage message)
+        {
             var srClient = message.Client;
-            if (!_clients.ContainsKey(srClient.ClientGuid))
+            if (string.IsNullOrEmpty(srClient.ClientGuid))
+            {
+                Logger.Warn($"Ignoring {message.MsgType} message without a client guid from {state.RemoteAddress}");
+                return false;
+            }
+
+            if (srClient.ClientGuid.Length > MaxClientGuidLength)
+            {
+                Logger.Warn($"Disconnecting {state.RemoteAddress}: its client guid has {srClient.ClientGuid.Length} characters");
+                _events.PublishConnectionRejected(state.RemoteAddress?.ToString(), "client id too long");
+                state.Disconnect();
+                return false;
+            }
+
+            SRSClientSession takeover = null;
+            if (_clients.TryGetValue(srClient.ClientGuid, out var existing) &&
+                existing.ClientSession is SRSClientSession owner && !ReferenceEquals(owner, state))
+            {
+                if (!Equals(owner.RemoteAddress, state.RemoteAddress))
+                {
+                    Logger.Warn($"Disconnecting {state.RemoteAddress}: client {srClient.ClientGuid} is already connected from another address");
+                    _events.PublishConnectionRejected(state.RemoteAddress?.ToString(),
+                        "client id already connected from another address");
+                    state.Disconnect();
+                    return false;
+                }
+
+                // The same client again; its old connection is closed once this one is admitted.
+                takeover = owner;
+            }
+
             {
                 var clientIp = (IPEndPoint)state.Socket.RemoteEndPoint;
                 if (message.Version == null)
@@ -215,6 +323,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                 state.SRSGuid = srClient.ClientGuid;
                 Logger.Debug($"Client connected: {state.SRSGuid} ({srClient.Name}) from {clientIp}");
+
+                if (takeover != null)
+                {
+                    // The old connection is closed now that the guid belongs to this one, so its disconnect
+                    // finds nothing to remove or announce: the client stays connected.
+                    Logger.Info($"Client {srClient.ClientGuid} reconnected from {state.RemoteAddress}; closing its previous connection");
+                    takeover.Replaced = true;
+                    takeover.Disconnect();
+                }
 
                 _events.PublishClientConnected(srClient, clientIp.Address.ToString());
                 _events.PublishClientsChanged();
@@ -422,9 +539,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private string PrettyPrint(RadioInformation[] radios)
         {
             StringBuilder sb = new StringBuilder();
-            foreach(var radio in radios)
+            foreach(var radio in radios ?? Array.Empty<RadioInformation>())
             {
-                sb.Append($"CH-{radio.channel} ({radio.freq}) ");
+                if (radio != null)
+                {
+                    sb.Append($"CH-{radio.channel} ({radio.freq}) ");
+                }
             }
             return sb.ToString(); 
         }
