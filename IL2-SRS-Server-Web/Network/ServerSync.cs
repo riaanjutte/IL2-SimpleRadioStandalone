@@ -88,28 +88,33 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
         public void HandleDisconnect(SRSClientSession state)
         {
-            Logger.Info("Disconnecting Client: {0}", state.SRSGuid);
+            var guid = state?.SRSGuid;
+            Logger.Info("Disconnecting Client: {0}", guid);
 
-            if ((state != null) && (state.SRSGuid != null))
+            if (guid != null)
             {
-
-                // Removed only if this connection still owns the guid; a reconnect may have taken it over.
-                SRClient client = null;
-                if (_clients.TryGetValue(state.SRSGuid, out var registered) &&
-                    ReferenceEquals(registered.ClientSession, state) &&
-                    _clients.TryRemove(new KeyValuePair<string, SRClient>(state.SRSGuid, registered)))
+                // A reconnect registers on another thread while its old connection closes on this one: under the
+                // registration lock the client is either removed before the new connection registers, or left to
+                // the connection that took the guid over.
+                lock (_registrationLock)
                 {
-                    client = registered;
-                }
+                    // Removed only if this connection still owns the guid; a reconnect may have taken it over.
+                    SRClient client = null;
+                    if (_clients.TryGetValue(guid, out var registered) &&
+                        ReferenceEquals(registered.ClientSession, state) &&
+                        _clients.TryRemove(new KeyValuePair<string, SRClient>(guid, registered)))
+                    {
+                        client = registered;
+                    }
 
-                if (client != null)
-                {
-                    Logger.Info("Removed Disconnected Client: {0}", state.SRSGuid);
-                    client.ClientSession = null;
-                    _events.PublishClientDisconnected(client);
+                    if (client != null)
+                    {
+                        Logger.Info("Removed Disconnected Client: {0}", guid);
+                        client.ClientSession = null;
+                        _events.PublishClientDisconnected(client);
 
-                   
-                    HandleClientDisconnect(state, client);
+                        HandleClientDisconnect(state, client);
+                    }
                 }
 
                 _events.PublishClientsChanged();
@@ -128,6 +133,13 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             try
             {
                 Logger.Trace($"Received:  Msg - {message.MsgType} from {state.SRSGuid}");
+
+                // What a connection still sends after the client reconnected on another one is not the client's
+                // latest word.
+                if (state.Replaced)
+                {
+                    return;
+                }
 
                 if (message.Client == null)
                 {
@@ -290,15 +302,6 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                     return false;
                 }
 
-                if (takeover != null)
-                {
-                    // The old connection is dropped without announcing a disconnect, since the client stays
-                    // connected.
-                    Logger.Info($"Client {srClient.ClientGuid} reconnected from {state.RemoteAddress}; closing its previous connection");
-                    takeover.SRSGuid = null;
-                    takeover.Disconnect();
-                }
-
                 srClient.ClientSession = state;
                 srClient.AssignedCallsign = _callsignProvider.GetAssignedCallsign(srClient.Name, srClient.Coalition);
                 srClient.AssignedVehicle = _callsignProvider.GetAssignedVehicle(srClient.Name, srClient.Coalition);
@@ -309,6 +312,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
 
                 state.SRSGuid = srClient.ClientGuid;
                 Logger.Debug($"Client connected: {state.SRSGuid} ({srClient.Name}) from {clientIp}");
+
+                if (takeover != null)
+                {
+                    // The old connection is closed now that the guid belongs to this one, so its disconnect
+                    // finds nothing to remove or announce: the client stays connected.
+                    Logger.Info($"Client {srClient.ClientGuid} reconnected from {state.RemoteAddress}; closing its previous connection");
+                    takeover.Replaced = true;
+                    takeover.Disconnect();
+                }
 
                 _events.PublishClientConnected(srClient, clientIp.Address.ToString());
                 _events.PublishClientsChanged();
