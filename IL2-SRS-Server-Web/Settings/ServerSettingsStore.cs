@@ -151,6 +151,7 @@ ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.up
             }
 
             if (string.Equals(relative, Program.ConfigFileName, StringComparison.OrdinalIgnoreCase) ||
+                IsRuntimeFile(folders[folders.Length - 1]) ||
                 (folders.Length > 1 &&
                  (string.Equals(folders[0], ServerPlugins.FolderName, StringComparison.OrdinalIgnoreCase) ||
                   string.Equals(folders[0], ServerPlugins.DataFolderName, StringComparison.OrdinalIgnoreCase))))
@@ -159,6 +160,17 @@ ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.up
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// True for the names of the .json files .NET and ASP.NET Core read from the application folder, which
+        /// the data directory can be: overwriting one could stop the server from starting.
+        /// </summary>
+        private static bool IsRuntimeFile(string name)
+        {
+            const StringComparison ignoreCase = StringComparison.OrdinalIgnoreCase;
+            return name.EndsWith(".deps.json", ignoreCase) || name.EndsWith(".runtimeconfig.json", ignoreCase) ||
+                   name.Contains(".staticwebassets.", ignoreCase) || name.StartsWith("appsettings.", ignoreCase);
         }
 
         /// <summary>Settings sent to clients: everything outside the server-only section (as the WPF server's "General Settings").</summary>

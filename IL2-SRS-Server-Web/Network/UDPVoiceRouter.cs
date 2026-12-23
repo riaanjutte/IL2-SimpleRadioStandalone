@@ -92,6 +92,27 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                    session.RemoteAddress.Equals(BanStore.Normalize(from.Address));
         }
 
+        /// <summary>
+        /// <see cref="IsFromClientAddress"/>, with a warning the first time a connection's client is refused: a
+        /// player whose voice (UDP) leaves from another address than their connection (TCP), as on some mobile
+        /// networks and VPNs, looks connected but has no voice, and this is the only place that says why.
+        /// </summary>
+        private static bool AcceptFrom(SRClient client, IPEndPoint from)
+        {
+            if (IsFromClientAddress(client, from))
+            {
+                return true;
+            }
+
+            if (client.ClientSession is SRSClientSession session && !session.ReportedVoiceFromElsewhere)
+            {
+                session.ReportedVoiceFromElsewhere = true;
+                Logger.Warn($"Dropping voice (UDP) for client {client.ClientGuid} ({client.Name}) from {from?.Address}: its connection is from {session.RemoteAddress}. The client has no voice while the two differ; further packets are dropped without logging");
+            }
+
+            return false;
+        }
+
         private void UpdateGlobalLobbyFrequencies(string freqString)
         {
 
@@ -164,7 +185,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                             var guid = Encoding.ASCII.GetString(
                                 rawBytes, 0, 22);
 
-                            if (_clientsList.TryGetValue(guid, out var client) && IsFromClientAddress(client, groupEP))
+                            if (_clientsList.TryGetValue(guid, out var client) && AcceptFrom(client, groupEP))
                             {
                                 client.VoipPort = groupEP;
 
@@ -233,7 +254,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                             udpPacket.RawBytes, udpPacket.RawBytes.Length - 22, 22);
 
                         if (_clientsList.TryGetValue(guid, out var client) &&
-                            IsFromClientAddress(client, udpPacket.ReceivedFrom))
+                            AcceptFrom(client, udpPacket.ReceivedFrom))
                         {
                             client.VoipPort = udpPacket.ReceivedFrom;
 

@@ -13,6 +13,9 @@ using Ciribob.IL2.SimpleRadio.Standalone.Server.Hosting;
 using Ciribob.IL2.SimpleRadio.Standalone.Server.Network;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using NLog.Config;
+using NLog.Targets;
 using Xunit;
 
 namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
@@ -203,10 +206,63 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             await SendVoice(PilotGuid, PilotGuid);
             Assert.Equal(PilotGuid, (await ReceiveVoice(listenerVoice)).Guid);
 
-            await broken.Send(RadioUpdate(WatcherGuid, "Broken", 1, "{\"radios\":[null,null],\"unitId\":7}"));
-            await WaitFor(() => Client(WatcherGuid).GameState.unitId == 7);
-            await SendVoice(PilotGuid, PilotGuid);
-            Assert.Equal(PilotGuid, (await ReceiveVoice(listenerVoice)).Guid);
+            // Other clients read radios 1 and 2 of everyone without checking, so what the server keeps and sends
+            // on always has all three: no list, an empty or short one, or one with a radio missing is replaced.
+            var unitId = 7;
+            foreach (var radios in new[]
+                     {
+                         "null", "[]", "[null,null]", "[{\"freq\":251000000.0,\"modulation\":0}]",
+                         "[{\"freq\":10000.0,\"modulation\":2},null,{\"freq\":252000000.0,\"modulation\":3}]"
+                     })
+            {
+                var sent = unitId++;
+                await broken.Send(RadioUpdate(WatcherGuid, "Broken", 1, "{\"radios\":" + radios + ",\"unitId\":" + sent + "}"));
+                await WaitFor(() => Client(WatcherGuid).GameState.unitId == sent);
+                Assert.True(ServerSync.HasAllRadios(Client(WatcherGuid).GameState.radios), radios + " was kept");
+                await SendVoice(PilotGuid, PilotGuid);
+                Assert.Equal(PilotGuid, (await ReceiveVoice(listenerVoice)).Guid);
+            }
+
+            // A complete list is kept as it was sent.
+            await broken.Send(RadioUpdate(WatcherGuid, "Broken", 1, TunedState.Replace("252000000.0", "253000000.0")));
+            await WaitFor(() => Client(WatcherGuid).GameState.radios[2].freq == 253000000.0);
+        }
+
+        [Fact]
+        public async Task VoiceFromAnotherAddressThanTheConnectionIsLoggedOnce()
+        {
+            using var pilot = await Connect(PilotGuid, "Pilot", 1);
+            var server = new IPEndPoint(IPAddress.Loopback, _srsPort);
+            var token = TestContext.Current.CancellationToken;
+
+            var log = new MemoryTarget("voice-from-elsewhere") { Layout = "${level}|${message}" };
+            var rule = new LoggingRule("*", NLog.LogLevel.Warn, log);
+            var previous = LogManager.Configuration;
+            var configuration = previous ?? new LoggingConfiguration();
+            configuration.LoggingRules.Add(rule);
+            LogManager.Configuration = configuration;
+            try
+            {
+                using var elsewhere = new UdpClient(new IPEndPoint(Elsewhere, 0));
+                await elsewhere.SendAsync(Encoding.ASCII.GetBytes(PilotGuid), server, token);
+                await elsewhere.SendAsync(VoicePacket(PilotGuid), server, token);
+                await elsewhere.SendAsync(VoicePacket(PilotGuid), server, token);
+
+                // Voice from the connection's own address is handled after the ones above.
+                using var own = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+                await own.SendAsync(VoicePacket(PilotGuid), server, token);
+                await WaitFor(() => Client(PilotGuid).VoipPort != null);
+
+                var warning = Assert.Single(log.Logs, line => line.Contains("Dropping voice", StringComparison.Ordinal));
+                Assert.StartsWith("Warn|", warning);
+                Assert.Contains(PilotGuid, warning);
+                Assert.Contains(Elsewhere.ToString(), warning);
+            }
+            finally
+            {
+                configuration.LoggingRules.Remove(rule);
+                LogManager.Configuration = previous;
+            }
         }
 
         [Fact]
@@ -339,8 +395,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             }
         }
 
-        /// <summary>A game state with one radio on <see cref="VoiceFrequency"/>, AM.</summary>
-        private const string TunedState = "{\"radios\":[{\"freq\":251000000.0,\"modulation\":0}],\"unitId\":1}";
+        /// <summary>A game state with the intercom, radio 1 on <see cref="VoiceFrequency"/> (AM) and radio 2 off.</summary>
+        private const string TunedState =
+            "{\"radios\":[{\"freq\":10000.0,\"modulation\":2},{\"freq\":251000000.0,\"modulation\":0}," +
+            "{\"freq\":252000000.0,\"modulation\":3}],\"unitId\":1}";
 
         private const double VoiceFrequency = 251000000.0;
 

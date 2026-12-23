@@ -399,7 +399,10 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
                      {
                          outside, "../clients.json", "exports/../../clients.json", @"\\host\share\clients.json",
                          "srs.db", "clients.txt", "srs-server.json", "plugins/Some.Plugin/Some.Plugin.deps.json",
-                         "plugin-data/integrations/config.json", "list.json:stream"
+                         "plugin-data/integrations/config.json", "list.json:stream",
+                         "IL2-SRS-Server.runtimeconfig.json", "IL2-SRS-Server.deps.json",
+                         "IL2-SRS-Server.staticwebassets.endpoints.json", "appsettings.json",
+                         "appsettings.Production.json", "exports/Other.DEPS.json"
                      })
             {
                 // A UNC path is only a path on Windows: elsewhere it is a file name with backslashes in it.

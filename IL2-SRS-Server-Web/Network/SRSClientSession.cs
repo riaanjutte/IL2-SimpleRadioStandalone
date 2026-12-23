@@ -43,6 +43,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         /// <summary>Set once a message for another client's guid has been dropped and logged, so it is logged once.</summary>
         internal bool ReportedForeignGuid { get; set; }
 
+        /// <summary>Set once voice for this client from another address has been dropped and logged, so it is logged once.</summary>
+        internal bool ReportedVoiceFromElsewhere { get; set; }
+
         public SRSClientSession(ServerSync server, BanStore banList) : base(server)
         {
             _banList = banList;

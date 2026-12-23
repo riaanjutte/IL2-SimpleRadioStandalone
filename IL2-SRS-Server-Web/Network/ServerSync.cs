@@ -39,6 +39,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         /// <summary>A longer client name is cut to this many characters before it is used or sent on.</summary>
         internal const int MaxClientNameLength = 128;
 
+        /// <summary>The radios in a client's state: the intercom and two radios.</summary>
+        internal const int RadioCount = 3;
+
 
         public ServerSync(ConcurrentDictionary<string, SRClient> connectedClients, BanStore banList,
             ServerEvents events, int port) : base(IPAddress.Any, port)
@@ -155,10 +158,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
                     message.Client.Name = message.Client.Name.Substring(0, MaxClientNameLength);
                 }
 
-                // The voice router reads every client's radios for every packet: a state without them hears nothing.
-                if (message.Client.GameState != null && message.Client.GameState.radios == null)
+                // The voice router reads every client's radios for every packet, and clients read the radios of
+                // everyone they are sent without checking: a state without all of them gets the ones a client
+                // starts with.
+                if (message.Client.GameState != null && !HasAllRadios(message.Client.GameState.radios))
                 {
-                    message.Client.GameState.radios = Array.Empty<RadioInformation>();
+                    message.Client.GameState.radios = new PlayerGameState().radios;
                 }
 
                 // A connection speaks only for the guid it registered; anything about another client is dropped.
@@ -209,6 +214,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             {
                 Logger.Error(ex, "Exception Handling Message " + ex.Message);
             }
+        }
+
+        /// <summary>True for the radios a client sends: the intercom and two radios, none of them missing.</summary>
+        internal static bool HasAllRadios(RadioInformation[] radios)
+        {
+            return radios != null && radios.Length >= RadioCount && Array.TrueForAll(radios, radio => radio != null);
         }
 
         private bool HandleConnectedClient(SRSClientSession state, NetworkMessage message)
