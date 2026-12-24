@@ -9,6 +9,21 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
     public class UpdateReleaseSelectorTests
     {
         [TestMethod]
+        public void InstalledBetaIsNotAssumedToMatchTheStandaloneUpdater()
+        {
+            var releases = Releases(Stable("v1.0.5.1"), Beta("v1.0.6.0-beta.1"), Beta("v1.0.6.0-beta.2"));
+            var previous = UpdateReleaseSelector.FromInstalledProductVersion("1.0.6.0-beta.1");
+            var current = UpdateReleaseSelector.FromInstalledProductVersion("1.0.6.0-beta.2");
+            var stable = UpdateReleaseSelector.FromInstalledProductVersion("1.0.6.0");
+            Assert.AreEqual("v1.0.6.0-beta.2",
+                UpdateReleaseSelector.SelectAutoUpdaterDownload(releases, previous, true, null).TagName);
+            Assert.IsNull(UpdateReleaseSelector.SelectAutoUpdaterDownload(releases, current, true, null));
+            Assert.IsNull(UpdateReleaseSelector.SelectAutoUpdaterDownload(releases, stable, true, null));
+            Assert.IsFalse(UpdateReleaseSelector.FromInstalledProductVersion("1.0.6.0+asken.1").IsPrerelease);
+            Assert.AreEqual("asken.2", UpdateReleaseSelector.FromInstalledProductVersion("1.0.6.0-beta.2+asken.2").BuildSuffix);
+        }
+
+        [TestMethod]
         public void StableClientWithBetaDisabledIgnoresPrereleases()
         {
             var current = Current("1.0.4.3", "1.0.4.3");

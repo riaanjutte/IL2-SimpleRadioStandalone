@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- AutoUpdater: running the Beta 2 updater directly now recognises a Beta 1 installation and offers the update, even though both builds have the same numeric file version.
 - Client: **Autostart Roster Overlay** opens the Pilot Roster when SRS starts again. Since 1.0.4.8 it only opened after connecting to a server that provides roster data, so it looked as if the setting did nothing. Until you connect to such a server, the window says the roster is not available. (#21)
 - Client: clicking **Rename** on a controls profile without changing the name no longer removes the profile and closes SRS, and changing only the capitals no longer deletes its key bindings.
 - Client: creating, copying or renaming a controls profile to a name that is already in use is now refused. Before, the old profile was overwritten, and a profile named "global" replaced SRS's main settings.

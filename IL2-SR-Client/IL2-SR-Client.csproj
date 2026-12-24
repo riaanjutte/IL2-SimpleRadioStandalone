@@ -596,6 +596,7 @@
   <Target AfterTargets="AfterBuild;NonWinFodyTarget" Name="CleanReferenceCopyLocalPaths" Condition="'$(MSBuildRuntimeType)' != 'Core'">
     <Delete Files="@(ReferenceCopyLocalPaths->'$(OutDir)%(DestinationSubDirectory)%(Filename)%(Extension)')" />
   </Target>
+  <Import Project="..\IL2-SR-Common\ReleaseSource.targets" />
   <Target AfterTargets="AfterBuild" Name="CopyAutoUpdaterToClientOutput">
     <Copy SourceFiles="$(SolutionDir)AutoUpdater\bin\$(Configuration)\IL2-SRS-AutoUpdater.exe"
           DestinationFolder="$(OutDir)"

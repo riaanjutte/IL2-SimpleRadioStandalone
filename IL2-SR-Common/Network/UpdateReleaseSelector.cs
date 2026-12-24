@@ -72,6 +72,16 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Network
                     updaterReleaseTag.IndexOf("-", StringComparison.Ordinal) >= 0);
         }
 
+        // ProductVersion uses '+' to distinguish an optional fork build from a prerelease.
+        public static UpdateReleaseInfo FromInstalledProductVersion(string product)
+        {
+            if (string.IsNullOrWhiteSpace(product)) return null;
+            var parts = product.Split('+');
+            if (!TryParseReleaseVersion(parts[0], out var version)) return null;
+            var suffix = parts.Length == 2 && ReleaseSource.IsValidBuildSuffix(parts[1]) ? parts[1] : null;
+            return CreateCurrentReleaseInfo(version.ToString(), parts[0], suffix);
+        }
+
         public static UpdateReleaseInfo CreateCurrentReleaseInfo(string versionValue, string releaseTag)
         {
             return CreateCurrentReleaseInfo(versionValue, releaseTag, null);

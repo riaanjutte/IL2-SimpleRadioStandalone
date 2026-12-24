@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -172,18 +173,8 @@ namespace AutoUpdater
         {
             foreach (var clientPath in GetPossibleInstalledClientPaths())
             {
-                Version clientVersion;
-                if (TryGetProductVersion(clientPath, out clientVersion))
-                {
-                    Version updaterVersion;
-                    if (UpdateReleaseSelector.TryParseReleaseVersion(ReleaseMetadata.Version, out updaterVersion) && clientVersion == updaterVersion)
-                    {
-                        return UpdateReleaseSelector.CreateCurrentReleaseInfo(
-                            ReleaseMetadata.Version, ReleaseMetadata.ReleaseTag, ReleaseSource.Build.BuildSuffix);
-                    }
-
-                    return UpdateReleaseSelector.CreateCurrentReleaseInfo(clientVersion.ToString(), clientVersion.ToString());
-                }
+                var installed = ReadInstalledClient(clientPath);
+                if (installed != null) return installed;
             }
 
             return null;
@@ -213,15 +204,23 @@ namespace AutoUpdater
             }
         }
 
-        private static bool TryGetProductVersion(string filePath, out Version version)
+        private static UpdateReleaseInfo ReadInstalledClient(string filePath)
         {
-            version = null;
-            if (!File.Exists(filePath))
+            if (!File.Exists(filePath)) return null;
+            var product = FileVersionInfo.GetVersionInfo(filePath).ProductVersion;
+            // Beta 1 shipped without its beta suffix. Match only the published client, never a
+            // later stable build or a fork sharing its numeric file version.
+            if (product == "1.0.6.0")
             {
-                return false;
+                using (var stream = File.OpenRead(filePath))
+                using (var sha = SHA256.Create())
+                {
+                    var digest = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
+                    if (digest == "8E6B6E30098E40F0D90309360B607C5EF4733B8C83AB9875AC883BEA2C1BAE26")
+                        product = "1.0.6.0-beta.1";
+                }
             }
-
-            return Version.TryParse(FileVersionInfo.GetVersionInfo(filePath).ProductVersion, out version);
+            return UpdateReleaseSelector.FromInstalledProductVersion(product);
         }
 
         public void ShowNoUpdateAvailable()
