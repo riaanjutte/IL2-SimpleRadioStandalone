@@ -1080,4 +1080,19 @@ Haenge diese ZIP-Datei an das GitHub-Issue an, das im Browser geoeffnet wurde.</
   <data name="This is not this build's default ({0}). An update downloads an installer from there and runs it as administrator. Only use a repository you trust." xml:space="preserve">
     <value>Das ist nicht der Standard dieses Builds ({0}). Ein Update lädt von dort ein Installationsprogramm herunter und führt es als Administrator aus. Verwende nur ein Repository, dem du vertraust.</value>
   </data>
+  <data name="Radio Voice Effect Strength" xml:space="preserve">
+    <value>Stärke des Funkstimmen-Effekts</value>
+  </data>
+  <data name="Radio Voice Effect On / Off" xml:space="preserve">
+    <value>Funkstimmen-Effekt an / aus</value>
+  </data>
+  <data name="Radio Voice Effect Stronger" xml:space="preserve">
+    <value>Funkstimmen-Effekt stärker</value>
+  </data>
+  <data name="Radio Voice Effect Weaker" xml:space="preserve">
+    <value>Funkstimmen-Effekt schwächer</value>
+  </data>
+  <data name="Radio Voice Effect Strength (Axis)" xml:space="preserve">
+    <value>Stärke des Funkstimmen-Effekts (Achse)</value>
+  </data>
 </root>

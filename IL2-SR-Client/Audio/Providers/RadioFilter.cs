@@ -11,7 +11,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
     {
         private readonly ISampleProvider _source;
 
-        private OnlineFilter[] _filters;
+        private readonly RadioEffectBandpass _bandpass;
         //    private Stopwatch _stopwatch;
 
         private Settings.GlobalSettingsStore _globalSettings = Settings.GlobalSettingsStore.Instance;
@@ -19,25 +19,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
         public RadioFilter(ISampleProvider sampleProvider)
         {
             _source = sampleProvider;
-            _filters = new OnlineFilter[2];
-
-            /**
-             * From Coug4r
-             * Apart from adding noise i'm only doing 3 things in this order:
-                - Custom clipping (which basicly creates the overmodulation effect)
-                - Run the audio through bandpass filter 1
-                - Run the audio through bandpass filter 2
-
-                These are the values i use for the bandpass filters:
-                1 - low 560, high 3900
-                2 - low 100, high 4500
-
-             */
-
-            _filters[0] = OnlineFilter.CreateBandpass(ImpulseResponse.Finite, sampleProvider.WaveFormat.SampleRate, 560,
-                3900);
-            _filters[1] = OnlineFilter.CreateBandpass(ImpulseResponse.Finite, sampleProvider.WaveFormat.SampleRate, 100,
-                4500);
+            _bandpass = new RadioEffectBandpass(sampleProvider.WaveFormat.SampleRate, false);
         }
 
         public WaveFormat WaveFormat
@@ -45,47 +27,44 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
             get { return _source.WaveFormat; }
         }
 
-        public static readonly float CLIPPING_MAX = 4000 / 32768f;
-        public static readonly float CLIPPING_MIN = (4000 / 32768f)*-1;
-
         public int Read(float[] buffer, int offset, int sampleCount)
         {
             var samplesRead = _source.Read(buffer, offset, sampleCount);
-            if (!_globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffects) || samplesRead <= 0)
+            var profileSettings = _globalSettings.ProfileSettingsStore;
+            if (!profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects) || samplesRead <= 0)
             {
                 return samplesRead;
             }
 
+            // Read once per buffer, not per sample
+            var clipping = profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping);
+            var strength = RadioEffectStrength.Parse(
+                profileSettings.GetClientSetting(ProfileSettingsKeys.RadioEffectsStrength).RawValue);
+            var clipLevel = RadioEffectStrength.ClipLevel(strength);
+
             for (var n = 0; n < sampleCount; n++)
             {
-                var audio = (double) buffer[offset + n];
-                if (audio == 0)
+                var clean = (double) buffer[offset + n];
+                if (clean == 0)
                 {
                     continue;
                 }
                 // because we have silence in one channel (if a user picks radio left or right ear) we don't want to transform it or it'll play in both
 
-                if (_globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys.RadioEffectsClipping))
+                var audio = clean;
+                if (clipping)
                 {
-                    if (audio > CLIPPING_MAX)
+                    if (audio > clipLevel)
                     {
-                        audio = CLIPPING_MAX;
+                        audio = clipLevel;
                     }
-                    else if (audio < CLIPPING_MIN)
+                    else if (audio < -clipLevel)
                     {
-                        audio = CLIPPING_MIN;
+                        audio = -clipLevel;
                     }
                 }
 
-                for (int i = 0; i < _filters.Length; i++)
-                {
-                    var filter = _filters[i];
-                    audio = filter.ProcessSample(audio);
-
-                    if (double.IsNaN(audio))
-                        audio = buffer[offset + n];
-                }
-                buffer[offset + n] = (float) audio;
+                buffer[offset + n] = (float) _bandpass.Process(clean, audio, strength);
             }
 
             //   Console.WriteLine("Read:"+samplesRead+" Time - " + _stopwatch.ElapsedMilliseconds);

@@ -32,7 +32,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
         public InputBinding ModifierBinding { get; set; }
         public string InputName { get; set; }
 
-        public bool IsAxis => VolumeAxis.IsVolumeAxisBinding(ControlInputBinding);
+        public bool IsAxis => VolumeAxis.IsAxisBinding(ControlInputBinding);
 
         public void LoadInputSettings()
         {

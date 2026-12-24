@@ -84,7 +84,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         private bool _clientListTogglePressed;
 
         // Volume axis state (PTT thread only, so unlocked).
-        private readonly Dictionary<InputBinding, float> _lastAxisVolumes = new Dictionary<InputBinding, float>();
+        private readonly Dictionary<InputBinding, float> _lastAxisPositions = new Dictionary<InputBinding, float>();
         private readonly AxisReportWatch<Device> _axisReportWatch = new AxisReportWatch<Device>();
 
         private Settings.GlobalSettingsStore _globalSettings = Settings.GlobalSettingsStore.Instance;
@@ -896,6 +896,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                                         case InputBinding.IntercomVolumeDown:
                                             RadioHelper.RadioVolumeDown(0);
                                             break;
+                                        case InputBinding.ToggleRadioEffect:
+                                            RadioHelper.ToggleRadioEffect();
+                                            break;
+                                        case InputBinding.RadioEffectStrengthUp:
+                                            RadioHelper.RadioEffectStrengthUp();
+                                            break;
+                                        case InputBinding.RadioEffectStrengthDown:
+                                            RadioHelper.RadioEffectStrengthDown();
+                                            break;
 
                                         default:
                                             break;
@@ -907,7 +916,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                         }
                     }
 
-                    PollVolumeAxes(deviceStateCache);
+                    PollAxes(deviceStateCache);
                     }
                     catch (Exception ex)
                     {
@@ -1052,43 +1061,55 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             }
         }
 
-        private void PollVolumeAxes(Dictionary<Guid, object> deviceStateCache)
+        private void PollAxes(Dictionary<Guid, object> deviceStateCache)
         {
             var currentInputProfile = _globalSettings.ProfileSettingsStore.GetCurrentInputProfile();
 
-            foreach (var binding in VolumeAxis.Bindings)
+            foreach (var binding in VolumeAxis.AllBindings)
             {
                 InputDevice axisBinding;
                 if (!currentInputProfile.TryGetValue(binding, out axisBinding) || axisBinding == null)
                 {
-                    _lastAxisVolumes.Remove(binding);
+                    _lastAxisPositions.Remove(binding);
                     continue;
                 }
 
-                float volume;
-                if (!TryGetAxisVolume(axisBinding, deviceStateCache, out volume))
+                float position;
+                if (!TryGetAxisPosition(axisBinding, deviceStateCache, out position))
                 {
                     continue;
                 }
 
-                // Applied only on movement, so the overlay slider still works in between.
-                float lastVolume;
-                if (_lastAxisVolumes.TryGetValue(binding, out lastVolume) && !VolumeAxis.HasMoved(lastVolume, volume))
+                // Applied only on movement, so the overlay and Settings sliders still work in between.
+                float lastPosition;
+                if (_lastAxisPositions.TryGetValue(binding, out lastPosition) && !VolumeAxis.HasMoved(lastPosition, position))
                 {
                     continue;
                 }
 
-                // A missing or disabled radio, or one whose volume the game sets, is retried on the next poll.
-                if (RadioHelper.SetRadioVolume(volume, VolumeAxis.GetRadioId(binding)))
+                if (ApplyAxis(binding, position))
                 {
-                    _lastAxisVolumes[binding] = volume;
+                    _lastAxisPositions[binding] = position;
                 }
             }
         }
 
-        private bool TryGetAxisVolume(InputDevice axisBinding, Dictionary<Guid, object> deviceStateCache, out float volume)
+        /// <param name="position">The axis position from 0 to 1, after any inversion.</param>
+        private static bool ApplyAxis(InputBinding binding, float position)
         {
-            volume = 0;
+            if (binding == InputBinding.RadioEffectStrengthAxis)
+            {
+                RadioHelper.SetRadioEffectStrengthFromAxis(position);
+                return true;
+            }
+
+            // A missing or disabled radio, or one whose volume the game sets, is retried on the next poll.
+            return RadioHelper.SetRadioVolume(position, VolumeAxis.GetRadioId(binding));
+        }
+
+        private bool TryGetAxisPosition(InputDevice axisBinding, Dictionary<Guid, object> deviceStateCache, out float position)
+        {
+            position = 0;
 
             Guid instanceGuid;
             Device device;
@@ -1119,14 +1140,14 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
                     return false;
                 }
 
-                volume = VolumeAxis.ToVolume(VolumeAxis.ReadAxis(state, axisBinding.Button),
+                position = VolumeAxis.ToVolume(VolumeAxis.ReadAxis(state, axisBinding.Button),
                     VolumeAxis.IsInverted(axisBinding));
                 return true;
             }
             catch (Exception e)
             {
                 Logger.Error(e, $"Failed to get current state of input device {GetDeviceName(device)} " +
-                    $"(ID: {GetProductGuid(device)}) while reading a volume axis. Removing device and waiting for automatic rediscovery.");
+                    $"(ID: {GetProductGuid(device)}) while reading an axis. Removing device and waiting for automatic rediscovery.");
 
                 RemoveInputDevice(instanceGuid, device);
                 RequestDeviceReconnect();
@@ -1144,7 +1165,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
             return (binding >= InputBinding.RadioChannel1 && binding <= InputBinding.Radio2ChannelDown)
                    || binding == InputBinding.ToggleRadio1Mute
                    || binding == InputBinding.ToggleRadio2Mute
-                   || (binding >= InputBinding.Radio1VolumeUp && binding <= InputBinding.IntercomVolumeDown);
+                   || (binding >= InputBinding.Radio1VolumeUp && binding <= InputBinding.IntercomVolumeDown)
+                   || (binding >= InputBinding.ToggleRadioEffect && binding <= InputBinding.RadioEffectStrengthDown);
         }
 
         private void MarkPttInputPoll()
@@ -1533,9 +1555,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
             //REMEMBER TO UPDATE THIS WHEN NEW BINDINGS ARE ADDED
             //MIN + MAX bind numbers
-            for (int i = (int)InputBinding.Intercom; i <= (int)InputBinding.IntercomVolumeDown; i++)
+            for (int i = (int)InputBinding.Intercom; i <= (int)InputBinding.RadioEffectStrengthAxis; i++)
             {
-                if (VolumeAxis.IsVolumeAxisBinding((InputBinding)i) || !currentInputProfile.ContainsKey((InputBinding)i))
+                if (VolumeAxis.IsAxisBinding((InputBinding)i) || !currentInputProfile.ContainsKey((InputBinding)i))
                 {
                     continue;
                 }

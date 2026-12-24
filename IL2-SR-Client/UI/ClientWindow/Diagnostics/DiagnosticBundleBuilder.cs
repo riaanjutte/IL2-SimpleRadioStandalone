@@ -127,6 +127,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI.ClientWindow.Diagnostics
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.SelectedRadioMutedVolume);
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.RadioEffects);
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.RadioEffectsClipping);
+            AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.RadioEffectsStrength);
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.EnableTextToSpeech);
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.Radio1Channel);
             AppendProfileSetting(builder, profileStore, ProfileSettingsKeys.Radio2Channel);

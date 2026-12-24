@@ -58,6 +58,12 @@
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
       <HintPath>..\packages\Newtonsoft.Json.13.0.2\lib\net45\Newtonsoft.Json.dll</HintPath>
     </Reference>
+    <Reference Include="MathNet.Filtering, Version=0.4.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\MathNet.Filtering.0.4.0\lib\net40\MathNet.Filtering.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpConfig, Version=3.2.7.0, Culture=neutral, PublicKeyToken=c1deedac91bd7724, processorArchitecture=MSIL">
+      <HintPath>..\packages\sharpconfig.3.2.6.1\lib\net20\SharpConfig.dll</HintPath>
+    </Reference>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
@@ -83,6 +89,8 @@
   <ItemGroup>
     <Compile Include="Audio\AudioProviderBalanceTests.cs" />
     <Compile Include="Audio\RadioCollisionEffectProcessorTests.cs" />
+    <Compile Include="Audio\RadioEffectBandpassTests.cs" />
+    <Compile Include="Audio\RadioEffectStrengthTests.cs" />
     <Compile Include="Audio\EventDrivenResamplerTests.cs" />
     <Compile Include="DCSState\PlayerGameStateTests.cs" />
     <Compile Include="Helpers\AirfieldCodeLookupTests.cs" />
@@ -137,6 +145,7 @@
     <Compile Include="UI\PilotRosterScreenBoundsTests.cs" />
     <Compile Include="UI\WindowsFirewallTelemetryDiagnosticTests.cs" />
     <Compile Include="Utils\RadioHelperMuteTests.cs" />
+    <Compile Include="Utils\RadioHelperRadioEffectTests.cs" />
     <Compile Include="Utils\RadioHelperVolumeTests.cs" />
     <Compile Include="Utils\RadioHelperChannelNameTests.cs" />
     <Compile Include="Utils\StartupConfigTelemetryTests.cs" />
