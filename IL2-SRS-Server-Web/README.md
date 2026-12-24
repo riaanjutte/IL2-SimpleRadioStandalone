@@ -69,7 +69,7 @@ Configuration keys can be set as environment variables, command-line arguments (
 Server setting names are those of `server.cfg` (`SERVER_PORT`, `COALITION_AUDIO_SECURITY`,
 `SPECTATORS_AUDIO_DISABLED`, `IRL_RADIO_TX`, `RADIO_COLLISION_EFFECTS`, `SECOND_RADIO_ENABLED`,
 `CHANNEL_LIMIT`, `GLOBAL_LOBBY_FREQUENCIES`, `PRIORITY_TRANSMITTER_NAMES`, `SHOW_TUNED_COUNT`,
-`SHOW_TRANSMITTER_NAME`, `SHOW_SQUAD_CHANNEL_LABELS`, `CLIENT_EXPORT_ENABLED`, `CLIENT_EXPORT_FILE_PATH`,
+`SHOW_TRANSMITTER_NAME`, `ALLOW_LOCAL_STATUS_API`, `SHOW_SQUAD_CHANNEL_LABELS`, `CLIENT_EXPORT_ENABLED`, `CLIENT_EXPORT_FILE_PATH`,
 `ASSIGNED_CALLSIGNS_JSON_FILE`), plus `SERVER_NAME` and `PUBLIC_ADMIN_URL` for integration messages.
 Relative file paths are inside the data directory. In the admin UI and through the API, the two file
 settings take only a file inside the data directory (the export file a `.json` one): the server writes and

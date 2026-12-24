@@ -253,6 +253,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             Assert.Equal(2, sync.GetProperty("MsgType").GetInt32());
             Assert.Equal("9", sync.GetProperty("ServerSettings").GetProperty("CHANNEL_LIMIT").GetString());
             Assert.Equal("Ops", sync.GetProperty("ServerSettings").GetProperty("CHANNEL_NAME_1").GetString());
+            Assert.Equal("true", sync.GetProperty("ServerSettings").GetProperty("ALLOW_LOCAL_STATUS_API").GetString());
 
             using (var udp = new UdpClient(AddressFamily.InterNetwork))
             {
@@ -298,6 +299,18 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             } while (pushed.GetProperty("MsgType").GetInt32() != 4);
 
             Assert.Equal("15", pushed.GetProperty("ServerSettings").GetProperty("CHANNEL_LIMIT").GetString());
+
+            using (var change = Authorized(HttpMethod.Put, "/api/v1/settings/ALLOW_LOCAL_STATUS_API", writeKey))
+            {
+                change.Content = JsonContent.Create(new { value = "false" });
+                using var response = await _http.SendAsync(change, token);
+                response.EnsureSuccessStatusCode();
+            }
+            do
+            {
+                pushed = await ReadMessageAsync(reader, token);
+            } while (pushed.GetProperty("MsgType").GetInt32() != 4);
+            Assert.Equal("false", pushed.GetProperty("ServerSettings").GetProperty("ALLOW_LOCAL_STATUS_API").GetString());
 
             // Banning through the API disconnects the client and blocks the address.
             using (var ban = Authorized(HttpMethod.Post, $"/api/v1/clients/{ClientGuid}/ban", writeKey))

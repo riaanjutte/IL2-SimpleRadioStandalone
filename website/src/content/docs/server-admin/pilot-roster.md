@@ -13,6 +13,12 @@ The Pilot Roster combines connected-client radio state with optional callsign, a
 | Aircraft or vehicle | Server-provided JSON |
 | Current sortie spawn airfield | Server-provided JSON |
 
+## Coalition privacy
+
+Updated desktop and web servers send callsigns, vehicles, and spawn airfields only to the player's own active coalition. Spectators receive none of these fields. This protection is always on, even when **Secure Coalition Radios** is off. Update the server to apply it; no client update is needed for this filtering.
+
+SRS uses the coalition reported by the client. A side change refreshes the roster but cannot retract information already received. Player names, sides, and radio channels are unaffected. Keep the roster file and any server-side client exports private because they can contain data for both sides.
+
 ## JSON format
 
 Create UTF-8 JSON with a top-level `players` array:

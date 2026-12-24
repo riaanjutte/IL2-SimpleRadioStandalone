@@ -1,5 +1,16 @@
 # Changelog
 
+## IL2-SRS 1.0.6.0-beta.3
+
+**Update the server for roster privacy and the client for local API privacy.** Close IL-2 before installing. Beta 1 and Beta 2 users can upgrade directly.
+
+- Desktop and web servers: assigned callsigns, aircraft, and spawn airfields are now sent only to players on the same active coalition. Switching sides refreshes the roster. This protection is mandatory and works with existing clients. SRS still relies on the coalition reported by the client.
+- Client: the local status API now shows friendly players and transmissions only. Neutral players and clients without a current game connection see only personal radio status. Active RCI controllers see their assigned side.
+- Desktop and web servers: turn off **Allow Local Status API** (`ALLOW_LOCAL_STATUS_API=false`) to restrict updated clients to personal radio status. Older clients ignore this setting.
+- Desktop server: a reconnect from the same address can replace a lingering connection without losing the player's server mute. A different address cannot take over that connection.
+
+**Coming from Beta 1?** This build also includes Pilot Roster autostart, adjustable radio voice effects, the local status API, update source settings, and web server reliability fixes from Beta 2. See the [full changelog](https://github.com/riaanjutte/IL2-SimpleRadioStandalone/blob/v1.0.6.0-beta.3/CHANGELOG.md).
+
 ## IL2-SRS 1.0.6.0-beta.2
 
 ### Added

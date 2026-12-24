@@ -17,7 +17,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private static readonly TimeSpan ReadErrorLogInterval = TimeSpan.FromMinutes(1);
 
         private readonly ServerSettingsStore _serverSettings;
-        private Dictionary<CallsignRosterKey, CombatBoxRosterAssignment> _assignments = new Dictionary<CallsignRosterKey, CombatBoxRosterAssignment>();
+        private volatile Dictionary<CallsignRosterKey, CombatBoxRosterAssignment> _assignments = new Dictionary<CallsignRosterKey, CombatBoxRosterAssignment>();
         private DateTime _lastRefreshUtc = DateTime.MinValue;
         private DateTime _lastMissingFileLogUtc = DateTime.MinValue;
         private DateTime _lastReadErrorLogUtc = DateTime.MinValue;
@@ -87,10 +87,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
             }
         }
 
-        private CombatBoxRosterAssignment GetAssignment(string playerName, int coalition)
+        // Only the refresh timer reads the file. Readers use the last complete snapshot.
+        internal CombatBoxRosterAssignment GetAssignment(string playerName, int coalition)
         {
-            RefreshIfNeeded();
-
             if (string.IsNullOrWhiteSpace(playerName) || coalition <= 0)
             {
                 return null;

@@ -13,7 +13,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.UI
             Assert.AreEqual(1060.0, ServerWindowLayout.GetWindowWidth(true));
             Assert.AreEqual(0.0, ServerWindowLayout.GetClientAdminPanelWidth(false));
             Assert.AreEqual(680.0, ServerWindowLayout.GetClientAdminPanelWidth(true));
-            Assert.AreEqual(575.0, ServerWindowLayout.WindowHeight);
+            Assert.AreEqual(601.0, ServerWindowLayout.WindowHeight);
         }
     }
 }

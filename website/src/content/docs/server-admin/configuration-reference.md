@@ -27,6 +27,7 @@ SPECTATORS_AUDIO_DISABLED=false
 SHOW_TUNED_COUNT=true
 GLOBAL_LOBBY_FREQUENCIES=248.22
 SHOW_TRANSMITTER_NAME=true
+ALLOW_LOCAL_STATUS_API=true
 SECOND_RADIO_ENABLED=true
 CHANNEL_LIMIT=5
 SHOW_SQUAD_CHANNEL_LABELS=false
@@ -73,6 +74,7 @@ The [web server](../web-server/) adds two settings, shown under **Settings** in 
 | `SHOW_TUNED_COUNT` | `true` | Let clients display how many users are tuned to a radio |
 | `GLOBAL_LOBBY_FREQUENCIES` | `248.22` | Comma-separated AM frequencies available globally |
 | `SHOW_TRANSMITTER_NAME` | `true` | Let clients display the current transmitter's name |
+| `ALLOW_LOCAL_STATUS_API` | `true` | Allow updated clients to share friendly players and received transmissions through the [local status API](../../contributing/local-status-api/). Set to `false` for personal radio status only, including for RCI controllers. The original 1.0.6.0-beta.2 client ignores this setting. |
 | `SECOND_RADIO_ENABLED` | `true` | Make Radio 2 available to supporting clients |
 | `CHANNEL_LIMIT` | `5` | Highest selectable channel; the UI provides 5, 10, 15, 20, or 25 |
 | `SHOW_SQUAD_CHANNEL_LABELS` | `false` | Append a majority squad tag to eligible channel names above channel 2 |

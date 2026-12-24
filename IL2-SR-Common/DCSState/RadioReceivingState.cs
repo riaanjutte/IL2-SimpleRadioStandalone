@@ -18,6 +18,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common
 
         public string SentBy { get; set; }
 
+        [JsonIgnore]
+        public string SpeakerGuid { get; set; }
+
         public bool IsReceiving
         {
             get

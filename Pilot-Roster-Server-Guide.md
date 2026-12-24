@@ -22,7 +22,7 @@ The roster combines two sources:
 | Aircraft or vehicle | Server-provided JSON file |
 | Current sortie spawn airfield | Server-provided JSON file |
 
-The JSON file is not a complete snapshot of radio state. It only maps an in-game player name and coalition to an optional callsign, vehicle, and spawn airfield. The SRS server reads the file, attaches those assignments to connected clients, and broadcasts changes to SRS clients.
+The JSON file is not a complete snapshot of radio state. It only maps an in-game player name and coalition to an optional callsign, vehicle, and spawn airfield. Updated desktop and web servers send these assignments only to members of the same active coalition.
 
 Clients display only pilots on their own coalition. Friendly pilots without an assignment still appear, with `--` in the callsign column. The vehicle and airfield columns are shown only when at least one visible pilot has the corresponding value. Known Great Battles airfields are displayed as concise three-letter codes; hovering a code shows the full name supplied by the server.
 
@@ -118,7 +118,7 @@ Restart `IL2-SR-Server.exe` after changing `server.cfg`.
 
 ## Producing updates safely
 
-The SRS server checks the configured file approximately once per second. Changed callsigns, vehicles, and airfields are broadcast to connected clients without restarting SRS.
+The SRS server checks the configured file approximately once per second. Friendly clients receive changed callsigns, vehicles, and airfields without restarting SRS.
 
 Use this publishing sequence:
 
@@ -153,7 +153,7 @@ Then verify the complete path:
 2. Confirm there is no `Assigned callsigns JSON file not found` or `Unable to read assigned callsigns JSON file` message.
 3. Connect an SRS client using a player name and coalition present in the JSON.
 4. Change that player's callsign in the JSON and publish the file again.
-5. Confirm the server logs that assigned callsign updates were broadcast.
+5. Confirm the server logs the roster assignment changes. Check that an opposing player and a spectator receive no assignments.
 6. Using a current Community Edition client, open **Show Pilot Roster** and confirm the callsign, vehicle, airfield, and radio channels.
 
 ## Troubleshooting
@@ -172,7 +172,9 @@ Then verify the complete path:
 
 ## Data and privacy considerations
 
-The normal Pilot Roster UI filters entries to the local player's coalition. Assignment metadata is nevertheless distributed as part of SRS client synchronization, so the JSON must not contain private or security-sensitive information.
+The server omits assignment fields from player messages sent to opponents, spectators, and unknown coalitions. This is mandatory, independent of voice security and the local status API. A side change triggers a fresh filtered roster. Previously received information cannot be recalled. SRS relies on the coalition reported by the client, not independent verification by the game server.
+
+Player names, sides, and normal radio information remain available to the Client List. Keep the source roster and optional server-side client export private: administrators can still see both sides.
 
 The Active Squad Ops summary does not require additional JSON fields. It is derived from friendly connected player names and their tuned channels.
 

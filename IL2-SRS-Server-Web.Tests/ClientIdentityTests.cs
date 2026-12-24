@@ -9,8 +9,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ciribob.IL2.SimpleRadio.Standalone.Common;
 using Ciribob.IL2.SimpleRadio.Standalone.Common.Network;
+using Ciribob.IL2.SimpleRadio.Standalone.Common.Setting;
 using Ciribob.IL2.SimpleRadio.Standalone.Server.Hosting;
 using Ciribob.IL2.SimpleRadio.Standalone.Server.Network;
+using Ciribob.IL2.SimpleRadio.Standalone.Server.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
@@ -62,6 +64,98 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
             }
 
             _data.Dispose();
+        }
+
+        [Fact]
+        public async Task RosterAssignmentsArePrivateOnSyncAndLiveUpdates()
+        {
+            var settings = ServerSettingsStore.Instance;
+            Assert.Null(settings.Set(ServerSettingsKeys.ALLOW_LOCAL_STATUS_API, "false"));
+            Assert.Null(settings.Set(ServerSettingsKeys.COALITION_AUDIO_SECURITY, "false"));
+            Assert.Null(settings.Set(ServerSettingsKeys.ASSIGNED_CALLSIGNS_JSON_FILE, "pilots.json"));
+            var file = _data.File("pilots.json");
+            const string roster = """
+                {"players":[
+                  {"name":"Pilot","coalitionCode":1,"callsign":"EAGLE","Vehicle":"Mosquito","Airfield":"Bierset"},
+                  {"name":"Other","coalitionCode":1,"callsign":"OWL","Vehicle":"Tempest","Airfield":"Arnhem"},
+                  {"name":"Other","coalitionCode":2,"callsign":"RAVEN","Vehicle":"Ju 88","Airfield":"Bonn"}
+                ]}
+                """;
+            File.WriteAllText(file, roster);
+            using var pilot = await Connect(PilotGuid, "Pilot", 1);
+            using var other = await Connect(OtherGuid, "Other", 2);
+            await WaitFor(() => Client(PilotGuid)?.AssignedAirfield == "Bierset" &&
+                                Client(OtherGuid)?.AssignedAirfield == "Bonn");
+
+            using var observer = await Open(IPAddress.Loopback);
+            await observer.Send(Sync(WatcherGuid, "Observer", 0));
+            var neutral = await observer.ReadType(2);
+            AssertPrivate(FindPlayer(neutral, PilotGuid));
+            AssertPrivate(FindPlayer(neutral, OtherGuid));
+
+            await observer.Send(Update(0, WatcherGuid, "Observer", 1));
+            var allied = await observer.ReadType(2);
+            AssertAssignment(FindPlayer(allied, PilotGuid), "EAGLE", "Mosquito", "Bierset");
+            AssertPrivate(FindPlayer(allied, OtherGuid));
+
+            await pilot.Send(RadioUpdate(PilotGuid, "Pilot", 1, TunedState));
+            var radio = (await observer.ReadType(3)).GetProperty("Client");
+            AssertAssignment(radio, "EAGLE", "Mosquito", "Bierset");
+            var enemyRadio = (await other.ReadType(3)).GetProperty("Client");
+            AssertPrivate(enemyRadio);
+            Assert.Equal("Pilot", enemyRadio.GetProperty("Name").GetString());
+            Assert.Equal(1, enemyRadio.GetProperty("Coalition").GetInt32());
+            Assert.True(enemyRadio.TryGetProperty("GameState", out _));
+
+            // A side change replaces cached entries even when radio updates are disabled.
+            Assert.Null(settings.Set(ServerSettingsKeys.SHOW_TUNED_COUNT, "false"));
+            await observer.Send(RadioUpdate(WatcherGuid, "Observer", 2, TunedState));
+            var axis = await observer.ReadType(2);
+            AssertPrivate(FindPlayer(axis, PilotGuid));
+            AssertAssignment(FindPlayer(axis, OtherGuid), "RAVEN", "Ju 88", "Bonn");
+
+            await other.Send(Update(0, OtherGuid, "Other", 2));
+            AssertAssignment(await observer.ReadPlayer(OtherGuid), "RAVEN", "Ju 88", "Bonn");
+            File.WriteAllText(file, roster.Replace("Bonn", "Koblenz"));
+            AssertAssignment(await observer.ReadPlayer(OtherGuid), "RAVEN", "Ju 88", "Koblenz");
+            Assert.Equal("Koblenz", Client(OtherGuid).AssignedAirfield);
+            foreach (var update in await pilot.ReadAvailable())
+                if (update.TryGetProperty("Client", out var player) && player.GetProperty("ClientGuid").GetString() == OtherGuid)
+                    AssertPrivate(player);
+
+            File.WriteAllText(file, """{"players":[]}""");
+            AssertAssignment(await observer.ReadPlayer(OtherGuid), "", "", "");
+            File.WriteAllText(file, roster);
+            AssertAssignment(await observer.ReadPlayer(OtherGuid), "RAVEN", "Ju 88", "Bonn");
+
+            // The subject changes side. Its former teammates must receive a clearing update,
+            // not the new side's assignment, even when the radio state itself hasn't changed.
+            await other.Send(Update(0, OtherGuid, "Other", 1));
+            var formerTeammate = await observer.ReadPlayer(OtherGuid);
+            Assert.Equal(1, formerTeammate.GetProperty("Coalition").GetInt32());
+            AssertPrivate(formerTeammate);
+            AssertAssignment(await pilot.ReadPlayer(OtherGuid), "OWL", "Tempest", "Arnhem");
+            await observer.Send(Update(0, WatcherGuid, "Observer", 0));
+            AssertPrivate(FindPlayer(await observer.ReadType(2), OtherGuid));
+            other.Dispose();
+            AssertPrivate((await observer.ReadType(5)).GetProperty("Client"));
+        }
+
+        private static JsonElement FindPlayer(JsonElement sync, string guid) =>
+            sync.GetProperty("Clients").EnumerateArray().Single(p => p.GetProperty("ClientGuid").GetString() == guid);
+
+        private static void AssertPrivate(JsonElement player)
+        {
+            Assert.False(player.TryGetProperty("AssignedCallsign", out _));
+            Assert.False(player.TryGetProperty("AssignedVehicle", out _));
+            Assert.False(player.TryGetProperty("AssignedAirfield", out _));
+        }
+
+        private static void AssertAssignment(JsonElement player, string callsign, string vehicle, string airfield)
+        {
+            Assert.Equal(callsign, player.GetProperty("AssignedCallsign").GetString());
+            Assert.Equal(vehicle, player.GetProperty("AssignedVehicle").GetString());
+            Assert.Equal(airfield, player.GetProperty("AssignedAirfield").GetString());
         }
 
         [Fact]
@@ -536,6 +630,26 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
                 Assert.True(done, "No message arrived.");
                 Assert.NotNull(line);
                 return JsonDocument.Parse(line).RootElement.Clone();
+            }
+
+            public async Task<JsonElement> ReadType(int type)
+            {
+                JsonElement message;
+                do
+                {
+                    message = await Read(TimeSpan.FromSeconds(5));
+                } while (message.GetProperty("MsgType").GetInt32() != type);
+                return message;
+            }
+
+            public async Task<JsonElement> ReadPlayer(string guid)
+            {
+                JsonElement player;
+                do
+                {
+                    player = (await ReadType(0)).GetProperty("Client");
+                } while (player.GetProperty("ClientGuid").GetString() != guid);
+                return player;
             }
 
             /// <summary>The messages that arrive within a short time.</summary>

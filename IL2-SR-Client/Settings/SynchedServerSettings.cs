@@ -88,8 +88,20 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
 
         public int ChannelNamesRevision => _channelNamesRevision;
 
+        // Do not use a previous server's permission while waiting for the initial SYNC.
+        public bool AllowLocalStatusApi => GetOptionalSettingAsBool(ServerSettingsKeys.ALLOW_LOCAL_STATUS_API);
+
+        public void ResetLocalStatusPermission()
+        {
+            _settings[ServerSettingsKeys.ALLOW_LOCAL_STATUS_API.ToString()] = "false";
+        }
+
         public void Decode(Dictionary<string, string> encoded)
         {
+            var statusKey = ServerSettingsKeys.ALLOW_LOCAL_STATUS_API.ToString();
+            // Older servers omit the key. An explicit but malformed value must not grant access.
+            _settings[statusKey] = encoded.TryGetValue(statusKey, out var value) ? value : defaults[statusKey];
+
             // Optional capabilities must not carry over when reconnecting to an older server.
             _settings.TryRemove(ServerSettingsKeys.PILOT_ROSTER_DATA_AVAILABLE.ToString(), out _);
             _settings.TryRemove(ServerSettingsKeys.RADIO_COLLISION_EFFECTS.ToString(), out _);

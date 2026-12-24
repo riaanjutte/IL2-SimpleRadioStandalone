@@ -25,7 +25,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
 
         private static PlayerGameState Radios(params RadioInformation[] radios)
         {
-            var state = new PlayerGameState { coalition = 2, selected = 1 };
+            var state = new PlayerGameState { coalition = 2, selected = 1, LastUpdate = DateTime.Now.Ticks };
             state.radios = radios;
             return state;
         }
@@ -49,8 +49,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
 
             var json = JObject.Parse(LocalStatusSnapshot.Build(true, "me", "Haluter", own,
                 new RadioSendingState { IsSending = true, SendingOn = 2 },
-                new[] { null, new RadioReceivingState { LastReceivedAt = DateTime.Now.Ticks, ReceivedOn = 1, SentBy = "Broadway" }, null },
-                new[] { other, null }));
+                new[] { null, new RadioReceivingState { LastReceivedAt = DateTime.Now.Ticks, ReceivedOn = 1,
+                    SentBy = other.Name, SpeakerGuid = other.ClientGuid }, null },
+                new[] { other, null }, true));
 
             Assert.AreEqual(1, (int) json["version"]);
             Assert.IsTrue((bool) json["connected"]);
@@ -62,7 +63,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
 
             var heard = (JArray) json["receiving"];
             Assert.AreEqual(1, heard.Count);
-            Assert.AreEqual("Broadway", (string) heard[0]["sentBy"]);
+            Assert.AreEqual(other.Name, (string) heard[0]["sentBy"]);
             Assert.AreEqual(1, (int) heard[0]["channel"]);
 
             var clients = (JArray) json["clients"];
@@ -92,7 +93,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
             };
 
             var clients = (JArray) JObject.Parse(LocalStatusSnapshot.Build(true, "me", "Haluter", own,
-                new RadioSendingState(), new RadioReceivingState[3], new[] { friend, waiting, enemy }))["clients"];
+                new RadioSendingState(), new RadioReceivingState[3], new[] { friend, waiting, enemy }, true))["clients"];
 
             var friendRoster = clients.First(c => (string) c["guid"] == "friend")["roster"];
             Assert.AreEqual("GRIZZLY-6", (string) friendRoster["callsign"]);
@@ -104,8 +105,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
             Assert.AreEqual(JTokenType.Null, waitingRoster["callsign"].Type);
             Assert.AreEqual(JTokenType.Null, waitingRoster["field"].Type);
 
-            // The Pilot Roster shows only your own side, so the API doesn't give the enemy's details either.
-            Assert.AreEqual(JTokenType.Null, clients.First(c => (string) c["guid"] == "enemy")["roster"].Type);
+            Assert.AreEqual(2, clients.Count);
+            Assert.IsFalse(clients.Any(c => (string) c["guid"] == "enemy"));
         }
 
         [TestMethod]
@@ -113,21 +114,114 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Network
         {
             var own = Radios(null, Am(1), Am(2));
 
-            var json = JObject.Parse(LocalStatusSnapshot.Build(false, "me", "Haluter", own,
+            var json = JObject.Parse(LocalStatusSnapshot.Build(true, "me", "Haluter", own,
                 new RadioSendingState { IsSending = false, SendingOn = 1 },
                 new[]
                 {
                     null,
-                    new RadioReceivingState { LastReceivedAt = DateTime.Now.Ticks, ReceivedOn = 1, SentBy = "" },
-                    new RadioReceivingState { LastReceivedAt = DateTime.Now.AddSeconds(-5).Ticks, ReceivedOn = 2, SentBy = "Old" }
+                    new RadioReceivingState { LastReceivedAt = DateTime.Now.Ticks, ReceivedOn = 1, SentBy = "", SpeakerGuid = "friend" },
+                    new RadioReceivingState { LastReceivedAt = DateTime.Now.AddSeconds(-5).Ticks, ReceivedOn = 2, SentBy = "Old", SpeakerGuid = "friend" }
                 },
-                null));
+                new[] { new SRClient { ClientGuid = "friend", Coalition = 2 } }, true));
 
             Assert.AreEqual(JTokenType.Null, json["self"]["transmitting"].Type);
             var heard = (JArray) json["receiving"];
             Assert.AreEqual(1, heard.Count);
             Assert.AreEqual(JTokenType.Null, heard[0]["sentBy"].Type);
-            Assert.AreEqual(0, ((JArray) json["clients"]).Count);
+        }
+
+        [TestMethod]
+        public void RestrictsPlayersAndReceptionWithoutCurrentAccess()
+        {
+            var own = Radios(null, Am(2));
+            var friend = new SRClient { Name = "Private", ClientGuid = "friend", Coalition = 2 };
+            var heard = new RadioReceivingState { SentBy = friend.Name, SpeakerGuid = friend.ClientGuid };
+            Func<bool, bool, short, JObject> snapshot = (connected, allow, controller) =>
+            {
+                heard.LastReceivedAt = DateTime.Now.Ticks;
+                return JObject.Parse(LocalStatusSnapshot.Build(connected, "me", "Haluter", own,
+                    new RadioSendingState { IsSending = true, SendingOn = 1 }, new[] { null, heard },
+                    new[] { friend }, allow, controller));
+            };
+
+            AssertPersonalOnly(snapshot(false, true, 0));
+            AssertPersonalOnly(snapshot(true, false, 0));
+            own.LastUpdate = DateTime.Now.AddSeconds(-11).Ticks;
+            AssertPersonalOnly(snapshot(true, true, 0));
+            Assert.AreEqual(0, (int) snapshot(true, true, 0)["self"]["coalition"]);
+
+            // RCI uses its assigned side, never a stale game side, and still respects server policy.
+            AssertPersonalOnly(snapshot(true, true, 1));
+            AssertPersonalOnly(snapshot(false, true, 2));
+            AssertPersonalOnly(snapshot(true, false, 2));
+            own.coalition = 0;
+            var controllerView = snapshot(true, true, 2);
+            Assert.AreEqual("Private", (string) controllerView["clients"][0]["name"]);
+            Assert.AreEqual("Private", (string) controllerView["receiving"][0]["sentBy"]);
+
+            own.LastUpdate = DateTime.Now.Ticks;
+            foreach (short side in new short[] { 0, -1, 3 })
+            {
+                own.coalition = side;
+                friend.Coalition = side;
+                AssertPersonalOnly(snapshot(true, true, 0));
+            }
+        }
+
+        private static void AssertPersonalOnly(JObject snapshot)
+        {
+            Assert.AreEqual(0, ((JArray) snapshot["clients"]).Count);
+            Assert.AreEqual(0, ((JArray) snapshot["receiving"]).Count);
+            Assert.AreEqual("Haluter", (string) snapshot["self"]["name"]);
+            Assert.AreEqual(2, (int) snapshot["self"]["transmitting"]["channel"]);
+            Assert.AreEqual(1, ((JArray) snapshot["self"]["radios"]).Count);
+        }
+
+        [TestMethod]
+        public void StatusRechecksSideAndPermissionOnEveryRequest()
+        {
+            var own = Radios(null, Am(1));
+            var players = new[]
+            {
+                new SRClient { ClientGuid = "a", Name = "SameName", Coalition = 1 },
+                new SRClient { ClientGuid = "b", Name = "SameName", Coalition = 2 },
+                new SRClient { ClientGuid = "c", Name = "Spectator", Coalition = 0 }
+            };
+            var allowed = true;
+            var speaker = "b";
+            var server = new LocalStatusServer(0, () => LocalStatusSnapshot.Build(true, "me", "Haluter", own, null,
+                new[] { null, new RadioReceivingState { SpeakerGuid = speaker, SentBy = "SameName", LastReceivedAt = DateTime.Now.Ticks } },
+                players, allowed));
+            Assert.IsTrue(server.Start());
+            try
+            {
+                Func<JObject> poll = () =>
+                {
+                    var response = Get(server.Port, "GET /status HTTP/1.1", "localhost");
+                    return JObject.Parse(response.Substring(response.IndexOf('{')));
+                };
+                var initial = poll();
+                Assert.AreEqual("b", (string) initial["clients"].Single()["guid"]);
+                Assert.AreEqual(1, initial["receiving"].Count());
+                own.coalition = 1;
+                var switched = poll();
+                Assert.AreEqual("a", (string) switched["clients"].Single()["guid"]);
+                Assert.AreEqual(0, switched["receiving"].Count());
+                speaker = null;
+                Assert.AreEqual(0, poll()["receiving"].Count());
+                speaker = "a";
+                allowed = false;
+                var restricted = poll();
+                Assert.AreEqual(0, restricted["clients"].Count());
+                Assert.AreEqual(0, restricted["receiving"].Count());
+                allowed = true;
+                own.coalition = 0;
+                Assert.AreEqual(0, poll()["clients"].Count());
+            }
+            finally
+            {
+                server.Stop();
+            }
         }
 
         [TestMethod]

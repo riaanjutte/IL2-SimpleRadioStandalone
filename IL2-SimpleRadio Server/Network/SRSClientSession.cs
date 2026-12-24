@@ -24,6 +24,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         private readonly StringBuilder _receiveBuffer = new StringBuilder();
 
         public string SRSGuid { get; set; }
+        public IPAddress RemoteAddress { get; private set; }
 
         public SRSClientSession(ServerSync server, ConcurrentDictionary<string, SRClient> client, HashSet<IPAddress> bannedIps) : base(server)
         {
@@ -34,6 +35,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Network
         protected override void OnConnected()
         {
             var clientIp = (IPEndPoint)Socket.RemoteEndPoint;
+            RemoteAddress = clientIp.Address;
 
             if (_bannedIps.Contains(clientIp.Address))
             {

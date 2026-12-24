@@ -11,7 +11,13 @@ The SRS client answers `GET http://127.0.0.1:4350/status` with its current state
 - **Polling:** poll a few times a second. Each request is cheap, and the connection closes after each answer.
 - **Port:** change it with `LocalStatusApiPort` under `[Network Settings]` in `global.cfg`, then restart SRS. Set it to `0` to turn the API off. If the port is in use, SRS logs a warning in `clientlog.txt` and runs without the API.
 
-The API shows the same information as the SRS windows, and nothing more. In particular, it names a speaker only when SRS itself would show the name.
+## Who appears in the response?
+
+Updated clients show only your coalition's players and transmissions. While you are in the neutral lobby, spectating without a side, disconnected from SRS, or missing current IL-2 telemetry, you still get your own radio status, but `clients` and `receiving` are empty. SRS treats telemetry as stale after 10 seconds. An active RCI controller uses the coalition assigned by their access code without needing IL-2 running.
+
+Server owners can turn off **Allow Local Status API** (`ALLOW_LOCAL_STATUS_API=false`) to keep both lists empty for everyone, including controllers. Older servers that omit this setting use friendly-only sharing on updated clients. Tools should replace their lists on every poll, including when a list is empty.
+
+The original 1.0.6.0-beta.2 client does not apply these restrictions. This setting controls what updated clients export locally, not which data the server sends over the SRS connection.
 
 ## Example
 
@@ -60,9 +66,9 @@ The API shows the same information as the SRS windows, and nothing more. In part
 | `self.selectedRadio` | The radio push-to-talk transmits on: `0` intercom, `1` Radio 1, `2` Radio 2. |
 | `self.transmitting` | The radio you are transmitting on right now, or `null`. |
 | `self.radios` | Your radios that are switched on. |
-| `receiving` | Your radios that are playing a transmission now (within the last 0.35 s). `sentBy` is the speaker's name, or `null` when SRS doesn't show it: the server or the player's **Show transmitter name** setting has it turned off. Intercom always names the speaker. |
-| `clients` | Everyone connected to the server, both sides, as in the SRS client list, sorted by name. It includes you. |
-| `clients[].roster` | The player's Pilot Roster details, for players on your side; `null` for the other side and when you have no side yet. See below. |
+| `receiving` | Transmissions received in the last 0.35 s from identified friendly players. `sentBy` is the speaker's name or `null` if SRS hides it. Unknown and opposing speakers are omitted entirely. |
+| `clients` | Connected players on your side, sorted by name, including you when listed. |
+| `clients[].roster` | The friendly player's Pilot Roster details. See below. |
 
 Each radio has:
 

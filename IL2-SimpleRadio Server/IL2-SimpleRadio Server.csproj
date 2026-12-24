@@ -270,6 +270,9 @@
     <Compile Include="Settings\ServerThemeManager.cs" />
     <Compile Include="Network\ServerState.cs" />
     <Compile Include="Network\ServerSync.cs" />
+    <Compile Include="..\IL2-SRS-Server-Web\Network\ServerSync.Roster.cs">
+      <Link>Network\ServerSync.Roster.cs</Link>
+    </Compile>
     <Page Include="UI\ClientAdmin\ClientAdminView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

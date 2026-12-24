@@ -8,20 +8,33 @@ using Newtonsoft.Json;
 namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
 {
     /// <summary>
-    /// The JSON the local status API returns. It holds only what the SRS windows already show: every
-    /// connected client's side and channels (as the client list does), this client's radios and transmission,
-    /// and who is heard on each radio, named only when the server lets SRS show transmitter names.
-    /// Callsign, vehicle and field come only for players on this client's side, as in the Pilot Roster.
+    /// Personal radio status is always available. Only a current coalition can see friendly players
+    /// and received transmissions, and only when the server permits player exports.
     /// </summary>
     public static class LocalStatusSnapshot
     {
         public const int FormatVersion = 1;
 
         public static string Build(bool connected, string ownGuid, string ownName, PlayerGameState own,
-            RadioSendingState sending, RadioReceivingState[] receiving, IEnumerable<SRClient> clients)
+            RadioSendingState sending, RadioReceivingState[] receiving, IEnumerable<SRClient> clients,
+            bool allowPlayerData, short controllerCoalition = 0)
         {
             var radios = own?.radios ?? new RadioInformation[0];
-            var ownCoalition = own?.coalition ?? 0;
+            var ownCoalition = controllerCoalition != 0 ? controllerCoalition
+                : own != null && own.IsCurrent() ? own.coalition : 0;
+            var share = connected && allowPlayerData && (ownCoalition == 1 || ownCoalition == 2);
+            var visible = (share && clients != null ? clients : Enumerable.Empty<SRClient>())
+                .Where(client => client != null && client.Coalition == ownCoalition)
+                .Select(client => new
+                {
+                    guid = client.ClientGuid,
+                    name = client.Name,
+                    coalition = ownCoalition,
+                    roster = Roster(client),
+                    radios = Radios(client.GameState?.radios)
+                })
+                .OrderBy(client => client.name)
+                .ToList();
 
             object transmitting = null;
             if (sending != null && sending.IsSending && sending.SendingOn >= 0 && sending.SendingOn < radios.Length)
@@ -30,18 +43,25 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
             }
 
             var heard = new List<object>();
-            for (var i = 0; receiving != null && i < receiving.Length && i < radios.Length; i++)
+            for (var i = 0; share && receiving != null && i < receiving.Length && i < radios.Length; i++)
             {
                 var state = receiving[i];
                 if (state != null && state.IsReceiving && radios[i] != null)
                 {
+                    // Names can be duplicated, and a speaker may have left or changed sides since reception.
+                    var speaker = visible.FirstOrDefault(client => client.guid == state.SpeakerGuid);
+                    if (string.IsNullOrWhiteSpace(state.SpeakerGuid) || speaker == null)
+                    {
+                        continue;
+                    }
+
                     heard.Add(new
                     {
                         radio = i,
                         freq = radios[i].freq,
                         channel = radios[i].Channel,
                         modulation = radios[i].modulation.ToString(),
-                        sentBy = string.IsNullOrWhiteSpace(state.SentBy) ? null : state.SentBy
+                        sentBy = string.IsNullOrWhiteSpace(state.SentBy) ? null : speaker.name
                     });
                 }
             }
@@ -54,24 +74,13 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
                 {
                     guid = ownGuid,
                     name = ownName,
-                    coalition = own?.coalition ?? 0,
+                    coalition = ownCoalition,
                     selectedRadio = own?.selected ?? -1,
                     transmitting,
                     radios = Radios(radios)
                 },
                 receiving = heard,
-                clients = (clients ?? Enumerable.Empty<SRClient>())
-                    .Where(client => client != null)
-                    .Select(client => new
-                    {
-                        guid = client.ClientGuid,
-                        name = client.Name,
-                        coalition = client.Coalition,
-                        roster = ownCoalition > 0 && client.Coalition == ownCoalition ? Roster(client) : null,
-                        radios = Radios(client.GameState?.radios)
-                    })
-                    .OrderBy(client => client.name)
-                    .ToList()
+                clients = visible
             };
 
             return JsonConvert.SerializeObject(snapshot);

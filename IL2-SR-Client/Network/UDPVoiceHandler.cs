@@ -592,7 +592,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Network
                                                 LastReceivedAt = DateTime.Now.Ticks,
                                                 PlayedEndOfTransmission = false,
                                                 ReceivedOn = destinationRadio.ReceivingState.ReceivedOn,
-                                                SentBy = transmitterName
+                                                SentBy = transmitterName,
+                                                SpeakerGuid = speakerClient?.ClientGuid
                                             };
 
                                             _radioReceivingState[audio.ReceivedRadio] = newRadioReceivingState;

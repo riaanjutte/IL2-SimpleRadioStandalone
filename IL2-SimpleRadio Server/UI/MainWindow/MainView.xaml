@@ -341,15 +341,30 @@
                               Style="{StaticResource ServerSwitchStyle}"
                               ToolTip="Enable or disable majority squad tags on client radio overlays." />
 
-                <Label Content="Server Theme"
+                <Label Content="Allow Local Status API"
                        Grid.Row="23"
+                       Grid.Column="0"
+                       Grid.ColumnSpan="2"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       ToolTip="Let updated clients export friendly players and speakers to local tools. Off: personal radio status only." />
+
+                <ToggleButton x:Name="LocalStatusApiToggle"
+                              Grid.Row="23"
+                              Grid.Column="2"
+                              IsChecked="{Binding IsLocalStatusApiAllowed, Mode=OneWay}"
+                              Style="{StaticResource ServerSwitchStyle}"
+                              ToolTip="Turn off to share only personal radio status with local tools." />
+
+                <Label Content="Server Theme"
+                       Grid.Row="24"
                        Grid.Column="0"
                        Grid.ColumnSpan="2"
                        HorizontalAlignment="Left"
                        VerticalAlignment="Center" />
 
                 <Button x:Name="ServerThemeToggle"
-                        Grid.Row="23"
+                        Grid.Row="24"
                         Grid.Column="2"
                         Width="75"
                         Height="20"

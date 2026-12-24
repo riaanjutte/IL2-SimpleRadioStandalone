@@ -87,6 +87,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Settings
                 "Clients see how many players are tuned to each frequency.", SettingKind.Toggle),
             new SettingDefinition(ServerSettingsKeys.SHOW_TRANSMITTER_NAME, ClientGroup, "Show Transmitter Name",
                 "Clients see the name of whoever is transmitting.", SettingKind.Toggle),
+            new SettingDefinition(ServerSettingsKeys.ALLOW_LOCAL_STATUS_API, ClientGroup, "Allow Local Status API",
+                "Let updated clients export friendly players and speakers to local tools. Off: personal radio status only.", SettingKind.Toggle),
             new SettingDefinition(ServerSettingsKeys.SHOW_SQUAD_CHANNEL_LABELS, ClientGroup, "Squad Channel Labels",
                 "Append the majority squad tag to channel names above channel 2.", SettingKind.Toggle),
 

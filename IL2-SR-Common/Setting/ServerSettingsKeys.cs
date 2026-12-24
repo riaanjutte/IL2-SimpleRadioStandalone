@@ -31,7 +31,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Setting
         DSERVER_RCON_USERNAME,
         DSERVER_RCON_PASSWORD,
         SERVER_NAME,
-        PUBLIC_ADMIN_URL
+        PUBLIC_ADMIN_URL,
+        ALLOW_LOCAL_STATUS_API
     }
 
     public class DefaultServerSettings
@@ -61,6 +62,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Setting
             { ServerSettingsKeys.GLOBAL_LOBBY_FREQUENCIES.ToString(), "248.22" },
             { ServerSettingsKeys.UPNP_ENABLED.ToString(), "false" },
             { ServerSettingsKeys.SHOW_TRANSMITTER_NAME.ToString(), "true" },
+            { ServerSettingsKeys.ALLOW_LOCAL_STATUS_API.ToString(), "true" },
             { ServerSettingsKeys.SECOND_RADIO_ENABLED.ToString(), "true" },
             { ServerSettingsKeys.CHANNEL_LIMIT.ToString(), "5" },
             { ServerSettingsKeys.SHOW_SQUAD_CHANNEL_LABELS.ToString(), "false" },

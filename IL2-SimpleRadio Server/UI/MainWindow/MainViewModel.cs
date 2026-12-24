@@ -131,6 +131,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.UI.MainWindow
             => ServerSettingsStore.Instance.GetGeneralSetting(ServerSettingsKeys.RADIO_COLLISION_EFFECTS).BoolValue;
         public bool IsSquadChannelLabelsEnabled
             => ServerSettingsStore.Instance.GetGeneralSetting(ServerSettingsKeys.SHOW_SQUAD_CHANNEL_LABELS).BoolValue;
+        public bool IsLocalStatusApiAllowed
+            => ServerSettingsStore.Instance.GetGeneralSetting(ServerSettingsKeys.ALLOW_LOCAL_STATUS_API).BoolValue;
         public int ChannelLimit
         {
             get => ServerSettingsStore.Instance.GetGeneralSetting(ServerSettingsKeys.CHANNEL_LIMIT).IntValue;
@@ -321,6 +323,13 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.UI.MainWindow
             ServerSettingsStore.Instance.SetGeneralSetting(ServerSettingsKeys.RADIO_COLLISION_EFFECTS, newSetting);
             NotifyOfPropertyChange(() => IsRadioCollisionEffectsEnabled);
 
+            _eventAggregator.PublishOnBackgroundThread(new ServerSettingsChangedMessage());
+        }
+
+        public void LocalStatusApiToggle()
+        {
+            ServerSettingsStore.Instance.SetGeneralSetting(ServerSettingsKeys.ALLOW_LOCAL_STATUS_API, !IsLocalStatusApiAllowed);
+            NotifyOfPropertyChange(() => IsLocalStatusApiAllowed);
             _eventAggregator.PublishOnBackgroundThread(new ServerSettingsChangedMessage());
         }
 

@@ -132,6 +132,24 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Settings
         }
 
         [TestMethod]
+        public void LocalStatusPermissionRequiresSyncAndResetsBetweenServers()
+        {
+            var settings = new SyncedServerSettings();
+            var key = ServerSettingsKeys.ALLOW_LOCAL_STATUS_API.ToString();
+            Assert.IsFalse(settings.AllowLocalStatusApi);
+            settings.Decode(new Dictionary<string, string> { { key, "True" } });
+            Assert.IsTrue(settings.AllowLocalStatusApi);
+            settings.ResetLocalStatusPermission();
+            Assert.IsFalse(settings.AllowLocalStatusApi);
+            settings.Decode(new Dictionary<string, string> { { key, "False" } });
+            Assert.IsFalse(settings.AllowLocalStatusApi);
+            settings.Decode(new Dictionary<string, string>());
+            Assert.IsTrue(settings.AllowLocalStatusApi, "An older server uses the friendly-only default.");
+            settings.Decode(new Dictionary<string, string> { { key, "invalid" } });
+            Assert.IsFalse(settings.AllowLocalStatusApi);
+        }
+
+        [TestMethod]
         public void EveryPersistentServerSettingHasADefault()
         {
             foreach (ServerSettingsKeys key in Enum.GetValues(typeof(ServerSettingsKeys)))

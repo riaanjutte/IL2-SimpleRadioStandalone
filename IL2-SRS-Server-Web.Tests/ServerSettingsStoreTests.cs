@@ -27,6 +27,20 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Server.Tests
         }
 
         [Fact]
+        public void LocalStatusPolicyIsSyncedAndSurvivesRestart()
+        {
+            using var temp = new TempDirectory();
+            var store = new ServerSettingsStore(temp.CreateDatabase(), NoOverrides);
+            const ServerSettingsKeys key = ServerSettingsKeys.ALLOW_LOCAL_STATUS_API;
+            Assert.Equal("true", store.ToDictionary()[key.ToString()]);
+            Assert.Null(store.Set(key, "false"));
+            var reopened = new ServerSettingsStore(temp.CreateDatabase(), NoOverrides);
+            var synced = reopened.ToDictionary();
+            SyncedServerSettingsFilter.RemoveServerOnlySettings(synced);
+            Assert.Equal("false", synced[key.ToString()]);
+        }
+
+        [Fact]
         public void StoredSettingsSurviveARestart()
         {
             using var temp = new TempDirectory();

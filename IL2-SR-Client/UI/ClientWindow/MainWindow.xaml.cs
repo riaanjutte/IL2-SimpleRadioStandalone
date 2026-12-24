@@ -1922,7 +1922,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
                 state.PlayerGameState,
                 state.RadioSendingState,
                 state.RadioReceivingState,
-                ConnectedClientsSingleton.Instance.Values));
+                ConnectedClientsSingleton.Instance.Values,
+                _serverSettings.AllowLocalStatusApi,
+                RciControllerMode.Coalition));
             _localStatusServer.Start();
         }
 
