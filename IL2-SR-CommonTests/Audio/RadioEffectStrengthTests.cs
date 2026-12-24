@@ -94,5 +94,66 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Common.Tests.Audio
 
             Assert.AreEqual(10, steps.Count);
         }
+
+        [TestMethod]
+        public void FullStrengthMixIsExactlyTheEffect()
+        {
+            var random = new System.Random(38);
+            for (var i = 0; i < 10000; i++)
+            {
+                var clean = random.NextDouble() * 2 - 1;
+                var effected = random.NextDouble() * 2 - 1;
+
+                Assert.AreEqual(effected, RadioEffectStrength.Mix(clean, effected, 1.0f), 0);
+            }
+        }
+
+        [TestMethod]
+        public void AxisRestingNearAStepLineDoesNotFlip()
+        {
+            // The line between 50% and 60% is at 0.5; a step is 1/9 of the axis, so a quarter step is about 0.028.
+            Assert.AreEqual(0.5f, RadioEffectStrength.FromAxis(0.52f, 0.5f), Tolerance);
+            Assert.AreEqual(0.6f, RadioEffectStrength.FromAxis(0.53f, 0.5f), Tolerance);
+            Assert.AreEqual(0.6f, RadioEffectStrength.FromAxis(0.48f, 0.6f), Tolerance);
+            Assert.AreEqual(0.5f, RadioEffectStrength.FromAxis(0.47f, 0.6f), Tolerance);
+
+            // Jitter of 0.04 back and forth across the line never changes the step.
+            var strength = 0.5f;
+            var changes = 0;
+            for (var i = 0; i < 100; i++)
+            {
+                var next = RadioEffectStrength.FromAxis(i % 2 == 0 ? 0.48f : 0.52f, strength);
+                if (RadioEffectStrength.Percent(next) != RadioEffectStrength.Percent(strength))
+                {
+                    changes++;
+                }
+
+                strength = next;
+            }
+
+            Assert.AreEqual(0, changes);
+        }
+
+        [TestMethod]
+        public void AxisWithHysteresisStillReachesEveryStep()
+        {
+            var strength = 0.5f;
+            var reached = new System.Collections.Generic.HashSet<int>();
+            for (var position = 0; position <= 1000; position++)
+            {
+                strength = RadioEffectStrength.FromAxis(position / 1000f, strength);
+                reached.Add(RadioEffectStrength.Percent(strength));
+            }
+
+            Assert.AreEqual(1.0f, strength, Tolerance);
+            for (var position = 1000; position >= 0; position--)
+            {
+                strength = RadioEffectStrength.FromAxis(position / 1000f, strength);
+                reached.Add(RadioEffectStrength.Percent(strength));
+            }
+
+            Assert.AreEqual(0.1f, strength, Tolerance);
+            Assert.AreEqual(10, reached.Count);
+        }
     }
 }

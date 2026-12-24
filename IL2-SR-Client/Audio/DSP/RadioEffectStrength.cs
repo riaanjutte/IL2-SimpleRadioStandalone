@@ -14,6 +14,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
         public const float Default = 1.0f;
         public const float Step = 0.1f;
 
+        // How far past the halfway point between two steps an axis has to move to change step, as a fraction of a step.
+        public const float AxisHysteresis = 0.25f;
+
         // The clipping level at full strength, as the effect has always used.
         public const double FullStrengthClipLevel = 4000 / 32768.0;
 
@@ -67,6 +70,26 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
             return Clamp((float) Math.Round(strength / Step, MidpointRounding.AwayFromZero) * Step);
         }
 
+        /// <summary>
+        /// As <see cref="FromAxis(float)"/>, but the current step is kept until the axis is a quarter of a step past
+        /// the halfway point to the next, so an axis resting near the line between two steps does not flip between
+        /// them and save the profile each time.
+        /// </summary>
+        public static float FromAxis(float position, float current)
+        {
+            if (float.IsNaN(position))
+            {
+                return Default;
+            }
+
+            position = Math.Max(0f, Math.Min(1f, position));
+            var held = StepBy(current, 0);
+            var stepWidth = Step / (Maximum - Minimum);
+            var heldPosition = (held - Minimum) / (Maximum - Minimum);
+
+            return Math.Abs(position - heldPosition) <= stepWidth * (0.5f + AxisHysteresis) ? held : FromAxis(position);
+        }
+
         public static int Percent(float strength)
         {
             return (int) Math.Round(Clamp(strength) * 100);
@@ -80,7 +103,15 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.DSP
 
         public static double Mix(double clean, double effected, float strength)
         {
-            return clean + (effected - clean) * Clamp(strength);
+            strength = Clamp(strength);
+
+            // Exactly the effect at full strength, as before: the blend below can be a rounding step off.
+            if (strength >= Maximum)
+            {
+                return effected;
+            }
+
+            return clean + (effected - clean) * strength;
         }
     }
 }

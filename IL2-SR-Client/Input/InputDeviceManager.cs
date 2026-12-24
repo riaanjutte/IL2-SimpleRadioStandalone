@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
-using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Settings;
 using Ciribob.IL2.SimpleRadio.Standalone.Common;
@@ -1100,7 +1099,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Settings
         {
             if (binding == InputBinding.RadioEffectStrengthAxis)
             {
-                RadioHelper.SetRadioEffectStrength(RadioEffectStrength.FromAxis(position));
+                RadioHelper.SetRadioEffectStrengthFromAxis(position);
                 return true;
             }
 

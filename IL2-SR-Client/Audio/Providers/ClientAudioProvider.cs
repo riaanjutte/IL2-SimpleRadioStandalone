@@ -24,7 +24,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
         private readonly Random _random = new Random();
 
         private int _lastReceivedOn = -1;
-        private OnlineFilter[] _filters;
+        private readonly RadioEffectBandpass _bandpass;
 
         private readonly BiQuadFilter _highPassFilter;
         private readonly BiQuadFilter _lowPassFilter;
@@ -43,11 +43,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
         {
             _radioCollisionEffectProcessor = new RadioCollisionEffectProcessor(
                 RadioCollisionEffectProcessor.CreateSeed(clientGuid));
-            _filters = new OnlineFilter[2];
-            _filters[0] =
-                OnlineFilter.CreateBandpass(ImpulseResponse.Finite, AudioManager.INPUT_SAMPLE_RATE, 560, 3900);
-            _filters[1] =
-                OnlineFilter.CreateBandpass(ImpulseResponse.Finite, AudioManager.INPUT_SAMPLE_RATE, 100, 4500);
+            _bandpass = new RadioEffectBandpass(AudioManager.INPUT_SAMPLE_RATE, true);
 
             JitterBufferProviderInterface =
                 new JitterBufferProviderInterface(new WaveFormat(AudioManager.INPUT_SAMPLE_RATE, 2));
@@ -186,19 +182,19 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
                 var audio = _highPassFilter.Transform(clean);
 
                 if (float.IsNaN(audio))
-                    audio = _lowPassFilter.Transform(mixedAudio[i]);
+                    audio = _lowPassFilter.Transform(clean);
                 else
                     audio = _lowPassFilter.Transform(audio);
 
                 if (!float.IsNaN(audio))
                 {
-                    var mixed = RadioEffectStrength.Mix(clean, audio, strength);
+                    var mixed = (float) RadioEffectStrength.Mix(clean, audio, strength);
 
                     // clip
-                    if (mixed > 1.0)
-                        mixed = 1.0;
-                    if (mixed < -1.0)
-                        mixed = -1.0;
+                    if (mixed > 1.0f)
+                        mixed = 1.0f;
+                    if (mixed < -1.0f)
+                        mixed = -1.0f;
 
                     mixedAudio[i] = (short)(mixed * 32767);
                 }
@@ -245,24 +241,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client
                 }
 
                 //high and low pass filter
-                for (int j = 0; j < _filters.Length; j++)
-                {
-                    var filter = _filters[j];
-                    audio = filter.ProcessSample(audio);
-
-                    if (double.IsNaN(audio))
-                        audio = clean;
-                    else
-                    {
-                        // clip
-                        if (audio > 1.0f)
-                            audio = 1.0f;
-                        if (audio < -1.0f)
-                            audio = -1.0f;
-                    }
-                }
-
-                audio = RadioEffectStrength.Mix(clean, audio, strength);
+                audio = _bandpass.Process(clean, audio, strength);
 
                 var shortAudio = (short)(audio * 32767);
 

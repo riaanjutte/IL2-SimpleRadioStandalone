@@ -5,6 +5,7 @@ using System.Linq;
 using System.ServiceModel.Channels;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Audio.Models;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.DSP;
 using Ciribob.IL2.SimpleRadio.Standalone.Client.Network;
@@ -29,6 +30,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         private static readonly HashSet<int> MutedRadios = new HashSet<int>();
         private static readonly object MutedRadiosLock = new object();
         private static readonly Timer RadioEffectAxisAnnouncement = new Timer(_ => AnnounceRadioEffectStrengthWhileOff());
+        private static readonly object RadioEffectChangesLock = new object();
+        private static Task _radioEffectChanges = Task.CompletedTask;
         private static bool _microphoneMuted;
      
         public static bool SelectRadio(int radioId, bool tts = true)
@@ -307,52 +310,72 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         }
 
         /// <summary>Switches the radio voice effect on or off, keeping its strength for when it is switched back on.</summary>
-        public static void ToggleRadioEffect()
+        public static Task ToggleRadioEffect()
         {
-            var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
-            var enabled = !profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
-            profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffects, enabled);
-
-            MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
-            MessageHub.Instance.Publish(new TextToSpeechMessage()
+            return QueueRadioEffectChange(() =>
             {
-                Message = enabled
-                    ? "Radio effect on, " + RadioEffectStrength.Percent(GetRadioEffectStrength()) + " percent"
-                    : "Radio effect off"
+                var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
+            var enabled = !profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
+                profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffects, enabled);
+
+                MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
+                MessageHub.Instance.Publish(new TextToSpeechMessage()
+                {
+                    Message = enabled
+                        ? "Radio effect on, " + RadioEffectStrength.Percent(GetRadioEffectStrength()) + " percent"
+                        : "Radio effect off"
+                });
             });
         }
 
-        public static void RadioEffectStrengthUp()
+        public static Task RadioEffectStrengthUp()
         {
-            StepRadioEffectStrength(1);
+            return QueueRadioEffectChange(() => StepRadioEffectStrength(1));
         }
 
-        public static void RadioEffectStrengthDown()
+        public static Task RadioEffectStrengthDown()
         {
-            StepRadioEffectStrength(-1);
+            return QueueRadioEffectChange(() => StepRadioEffectStrength(-1));
         }
 
         /// <summary>
-        /// Sets the strength from an axis. While the effect is on, the change itself is the feedback, so nothing
-        /// is said. While it is off there is nothing to hear, so once the axis has settled, text to speech says
-        /// the effect is off and gives the new strength.
+        /// Sets the strength from an axis position from 0 to 1. While the effect is on, the change itself is the
+        /// feedback, so nothing is said. While it is off there is nothing to hear, so once the axis has settled,
+        /// text to speech says the effect is off and gives the new strength.
         /// </summary>
-        public static void SetRadioEffectStrength(float strength)
+        public static Task SetRadioEffectStrengthFromAxis(float position)
         {
-            var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
-            strength = RadioEffectStrength.Clamp(strength);
-            if (RadioEffectStrength.Percent(strength) == RadioEffectStrength.Percent(GetRadioEffectStrength()))
+            return QueueRadioEffectChange(() =>
             {
-                return;
-            }
+                var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
+                var current = GetRadioEffectStrength();
+                var strength = RadioEffectStrength.FromAxis(position, current);
+                if (RadioEffectStrength.Percent(strength) == RadioEffectStrength.Percent(current))
+                {
+                    return;
+                }
 
-            profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffectsStrength, RadioEffectStrength.Format(strength));
-            MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
+                profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffectsStrength, RadioEffectStrength.Format(strength));
+                MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
 
-            if (!profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects))
+                if (!profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects))
+                {
+                    // Restarted by every step of a sweep, so only where the axis stops is read out.
+                    RadioEffectAxisAnnouncement.Change(RadioEffectAxisAnnouncementDelayMs, Timeout.Infinite);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Saving the profile takes a few milliseconds, so radio effect changes from key bindings and axes are made
+        /// off the input thread, one at a time and in the order they came in.
+        /// </summary>
+        private static Task QueueRadioEffectChange(Action change)
+        {
+            lock (RadioEffectChangesLock)
             {
-                // Restarted by every step of a sweep, so only where the axis stops is read out.
-                RadioEffectAxisAnnouncement.Change(RadioEffectAxisAnnouncementDelayMs, Timeout.Infinite);
+                _radioEffectChanges = _radioEffectChanges.ContinueWith(_ => change(), TaskScheduler.Default);
+                return _radioEffectChanges;
             }
         }
 

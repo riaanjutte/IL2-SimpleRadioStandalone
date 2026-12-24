@@ -225,6 +225,7 @@
     <Compile Include="Audio\Diagnostics\IncomingAudioQualityMonitor.cs" />
     <Compile Include="Audio\Models\SelectedRadioMuteCueMessage.cs" />
     <Compile Include="Audio\DSP\RadioCollisionEffectProcessor.cs" />
+    <Compile Include="Audio\DSP\RadioEffectBandpass.cs" />
     <Compile Include="Audio\DSP\RadioEffectStrength.cs" />
     <Compile Include="Audio\Models\RadioEffectSettingsChangedMessage.cs" />
     <Compile Include="Audio\Models\TextToSpeechMessage.cs" />
