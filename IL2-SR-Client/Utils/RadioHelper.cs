@@ -310,12 +310,12 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         }
 
         /// <summary>Switches the radio voice effect on or off, keeping its strength for when it is switched back on.</summary>
-        public static Task ToggleRadioEffect()
+        public static void ToggleRadioEffect()
         {
-            return QueueRadioEffectChange(() =>
+            QueueRadioEffectChange(() =>
             {
                 var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
-            var enabled = !profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
+                var enabled = !profileSettings.GetClientSettingBool(ProfileSettingsKeys.RadioEffects);
                 profileSettings.SetClientSetting(ProfileSettingsKeys.RadioEffects, enabled);
 
                 MessageHub.Instance.Publish(new RadioEffectSettingsChangedMessage());
@@ -328,14 +328,14 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
             });
         }
 
-        public static Task RadioEffectStrengthUp()
+        public static void RadioEffectStrengthUp()
         {
-            return QueueRadioEffectChange(() => StepRadioEffectStrength(1));
+            QueueRadioEffectChange(() => StepRadioEffectStrength(1));
         }
 
-        public static Task RadioEffectStrengthDown()
+        public static void RadioEffectStrengthDown()
         {
-            return QueueRadioEffectChange(() => StepRadioEffectStrength(-1));
+            QueueRadioEffectChange(() => StepRadioEffectStrength(-1));
         }
 
         /// <summary>
@@ -343,9 +343,9 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         /// feedback, so nothing is said. While it is off there is nothing to hear, so once the axis has settled,
         /// text to speech says the effect is off and gives the new strength.
         /// </summary>
-        public static Task SetRadioEffectStrengthFromAxis(float position)
+        public static void SetRadioEffectStrengthFromAxis(float position)
         {
-            return QueueRadioEffectChange(() =>
+            QueueRadioEffectChange(() =>
             {
                 var profileSettings = GlobalSettingsStore.Instance.ProfileSettingsStore;
                 var current = GetRadioEffectStrength();
@@ -370,12 +370,11 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.Utils
         /// Saving the profile takes a few milliseconds, so radio effect changes from key bindings and axes are made
         /// off the input thread, one at a time and in the order they came in.
         /// </summary>
-        private static Task QueueRadioEffectChange(Action change)
+        private static void QueueRadioEffectChange(Action change)
         {
             lock (RadioEffectChangesLock)
             {
                 _radioEffectChanges = _radioEffectChanges.ContinueWith(_ => change(), TaskScheduler.Default);
-                return _radioEffectChanges;
             }
         }
 
