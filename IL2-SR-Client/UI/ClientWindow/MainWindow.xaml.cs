@@ -302,7 +302,7 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             // Sections saved as collapsed can only be measured once the window has been laid out.
             ApplyPanelCollapse();
             AutoStartRadioOverlay();
-            AutoStartPilotRoster();
+            OpenPilotRosterAtStartup();
         }
 
         // Not shown while the settings load: a message box before the app has started stops this window from opening.
@@ -2087,6 +2087,8 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             }
             else if (_pilotRosterWindow?.IsUnavailableMode == true)
             {
+                // Counts as the auto-start, so closing the roster doesn't open it again.
+                _pilotRosterAutoStartedForCurrentConnection = true;
                 EnsurePilotRosterWindow(showUnavailableMessage: false);
             }
             else
@@ -2254,6 +2256,21 @@ namespace Ciribob.IL2.SimpleRadio.Standalone.Client.UI
             }
 
             Dispatcher.BeginInvoke(new Action(ShowRadioOverlay), DispatcherPriority.ContextIdle);
+        }
+
+        /// <summary>
+        /// Opens the roster together with SRS. Until a server provides roster data it shows the "not available"
+        /// message, and <see cref="UpdatePilotRosterAndRciVisibility(bool, bool)"/> then swaps in the roster.
+        /// </summary>
+        private void OpenPilotRosterAtStartup()
+        {
+            if (!_globalSettings.GetClientSettingBool(GlobalSettingsKeys.AutoStartPilotRoster))
+            {
+                return;
+            }
+
+            Dispatcher.BeginInvoke(new Action(() => EnsurePilotRosterWindow(showUnavailableMessage: !IsPilotRosterAvailable())),
+                DispatcherPriority.ContextIdle);
         }
 
         private void AutoStartPilotRoster()
